@@ -19,7 +19,7 @@ from pytest_homeassistant_custom_component.common import MockUser
 
 from custom_components.layers.const import DOMAIN
 from custom_components.layers.engine import Engine
-from custom_components.layers.logic.model import DEBOUNCE_S, FOLLOW_SETTLE_S
+from custom_components.layers.logic.model import DEBOUNCE_S, FOLLOW_SETTLE_S, RETURN_SETTLE_S
 
 from .conftest import FADE_STEP_S, FakeLamp, settle
 from .test_behaviour import advance, start
@@ -151,6 +151,119 @@ async def test_off_gives_it_back(
                                    blocking=True, context=Context(user_id=hass_admin_user.id))
     await advance(hass, freezer, FOLLOW_SETTLE_S + 1)
     assert shows(hass) == ("on", 120, 2700)
+
+
+async def hold_off(hass: HomeAssistant) -> None:
+    await hass.services.async_call(
+        DOMAIN, "set", {"entity_id": A, "layer": "vacant", "priority": 32, "state": "off"},
+        blocking=True,
+    )
+    await settle(hass)
+
+
+async def test_a_hold_that_turns_the_lamp_off_keeps_what_a_person_took_over(
+    hass: HomeAssistant, lights: dict[str, FakeLamp], hass_admin_user: MockUser,
+) -> None:
+    """A layer that holds a lamp off is a pause, not the lamp being switched off: when
+    the hold ends the lamp comes back as the person left it, their colour included."""
+    engine = await start(hass, [A])
+    source(hass, 120, 4400)
+    await follow(hass)
+    await hass.services.async_call("light", "turn_on", {"entity_id": A, "color_temp_kelvin": 2200},
+                                   blocking=True, context=Context(user_id=hass_admin_user.id))
+    await settle(hass)
+    assert shows(hass) == ("on", 120, 2200)
+
+    await hold_off(hass)
+    assert shows(hass)[0] == "off"
+    assert engine.records[A].layers["ambient"].manual == frozenset({"color"})
+
+    await hass.services.async_call(DOMAIN, "clear", {"entity_id": A, "layer": "vacant"},
+                                   blocking=True)
+    await settle(hass)
+    assert shows(hass) == ("on", 120, 2200)
+
+    source(hass, 150, 5000)                    # the colour is still theirs
+    await settle(hass)
+    assert shows(hass) == ("on", 150, 2200)
+
+
+async def test_a_lamp_that_drops_out_during_a_hold_keeps_what_a_person_took_over(
+    hass: HomeAssistant, lights: dict[str, FakeLamp], hass_admin_user: MockUser,
+    freezer: TickingDateTimeFactory,
+) -> None:
+    """A held-off lamp that leaves the network and comes back off is still paused."""
+    engine = await start(hass, [A])
+    source(hass, 120, 4400)
+    await follow(hass)
+    await hass.services.async_call("light", "turn_on", {"entity_id": A, "color_temp_kelvin": 2200},
+                                   blocking=True, context=Context(user_id=hass_admin_user.id))
+    await settle(hass)
+    await hold_off(hass)
+
+    lights["a"].set_available(False)
+    await settle(hass)
+    lights["a"].set_available(True)
+    await advance(hass, freezer, RETURN_SETTLE_S + 1)
+    assert shows(hass)[0] == "off"
+    assert engine.records[A].layers["ambient"].manual == frozenset({"color"})
+
+    await hass.services.async_call(DOMAIN, "clear", {"entity_id": A, "layer": "vacant"},
+                                   blocking=True)
+    await settle(hass)
+    assert shows(hass) == ("on", 120, 2200)
+
+
+async def test_the_base_going_off_under_a_hold_gives_it_back(
+    hass: HomeAssistant, lights: dict[str, FakeLamp], hass_admin_user: MockUser,
+    freezer: TickingDateTimeFactory,
+) -> None:
+    """The hold's owner decides the room is really off (the base goes off while the lamp
+    is held off): that ends what a person took over, as switching it off does."""
+    engine = await start(hass, [A])
+    source(hass, 120, 4400)
+    await follow(hass)
+    person = Context(user_id=hass_admin_user.id)
+    await hass.services.async_call("light", "turn_on", {"entity_id": A, "color_temp_kelvin": 2200},
+                                   blocking=True, context=person)
+    await settle(hass)
+    await hold_off(hass)
+    assert engine.records[A].layers["ambient"].manual == frozenset({"color"})
+
+    await hass.services.async_call(DOMAIN, "set", {"entity_id": A, "layer": "base", "state": "off"},
+                                   blocking=True)
+    await settle(hass)
+    assert engine.records[A].layers["ambient"].manual == frozenset()
+
+    await hass.services.async_call(DOMAIN, "clear", {"entity_id": A, "layer": "vacant"},
+                                   blocking=True)
+    await settle(hass)
+    assert shows(hass)[0] == "off"
+    await advance(hass, freezer, 60)           # they come back later, not within seconds
+    await hass.services.async_call("light", "turn_on", {"entity_id": A},
+                                   blocking=True, context=Context(user_id=hass_admin_user.id))
+    await advance(hass, freezer, FOLLOW_SETTLE_S + 1)
+    assert shows(hass) == ("on", 120, 4400)
+
+
+async def test_an_off_through_the_base_gives_it_back(
+    hass: HomeAssistant, lights: dict[str, FakeLamp], hass_admin_user: MockUser,
+) -> None:
+    """Layers' own off counts as the lamp being switched off when it is the base that
+    is off, not a layer over a base that is on."""
+    engine = await start(hass, [A])
+    source(hass, 120, 4400)
+    await follow(hass)
+    await hass.services.async_call("light", "turn_on", {"entity_id": A, "color_temp_kelvin": 2200},
+                                   blocking=True, context=Context(user_id=hass_admin_user.id))
+    await settle(hass)
+    assert engine.records[A].layers["ambient"].manual == frozenset({"color"})
+
+    await hass.services.async_call(DOMAIN, "set", {"entity_id": A, "layer": "base", "state": "off"},
+                                   blocking=True)
+    await settle(hass)
+    assert shows(hass)[0] == "off"
+    assert engine.records[A].layers["ambient"].manual == frozenset()
 
 
 async def test_manual_timeout_gives_it_back(

@@ -740,7 +740,7 @@ class Engine:
                 last.matched_at = now
         if kind == cl.OURS:
             if new is not None and new.state == OFF:
-                self._seen_off(rec)
+                self._seen_off(rec, ours=True)
             self.save(lazy=True)
             return
         if kind == cl.EXTERNAL:
@@ -974,7 +974,9 @@ class Engine:
             self._external(rec, cl.Verdict(cl.EXTERNAL, source=SRC_DEVICE), current, caps, now,
                            before=rec.p_at_drop)
         if current.state == OFF:
-            self._seen_off(rec)
+            # Someone else's off was judged just above (_external); the rest is a lamp
+            # showing what Layers wants of it.
+            self._seen_off(rec, ours=True)
 
     def _replay(self, rec: Record, shown: Any, groups: Any, source: str, now: float,
                 user_id: str | None) -> None:
@@ -1329,10 +1331,17 @@ class Engine:
         self._render(eid, reason="follow", parent_id=None, transition=transition, deferred=True,
                      only=only)
 
-    def _seen_off(self, rec: Record) -> None:
+    def _seen_off(self, rec: Record, *, ours: bool = False) -> None:
         """The lamp is off: tombstones that lift when off lift, and follow layers follow
-        again whatever a person took over."""
+        again whatever a person took over.
+
+        ``ours``: Layers turned it off itself. Then a layer holding the lamp off over a
+        base that is on is a pause, not the lamp being switched off: the hold ends and
+        the lamp comes back as the person left it, so what they took over stays theirs.
+        The tombstones still lift: a dark lamp may be lit by a nightlight again."""
         pol.lift_on_off(rec)
+        if ours and rec.base is not None and rec.base.is_on:
+            return
         pol.release_manual(rec, self.now(), off=True)
 
     # ================================================================ scenes
@@ -1679,6 +1688,11 @@ class Engine:
             if outcome.result.startswith("skipped"):
                 results[eid] = outcome.result
                 continue
+            if (outcome.result == pol.SET_BASE and rec.base is not None and rec.base.is_off
+                    and rec.observed is not None and rec.observed.state == OFF):
+                # The base went off under a layer that already holds the lamp off: no
+                # report will come, and the lamp is now off for good.
+                pol.release_manual(rec, now, off=True)
             self._read_sources(rec)
             after = resolve(rec, now).command
             if after != before or self._repair_needed(rec):

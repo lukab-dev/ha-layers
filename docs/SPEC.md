@@ -39,7 +39,8 @@ See `model.py`. One `Record` per enrolled lamp:
     the owner asked for, so the owner's unchanged request still only refreshes.
   - A `follow` layer also has `source` (the entity it follows), `manual` (the
     groups, of `brightness` and `color`, a person took over), `manual_until`
-    (when `manual` empties; `None`: when the lamp is seen off), `manual_timeout`
+    (when `manual` empties; `None`: when the lamp is switched off, see
+    `release_manual`), `manual_timeout`
     (the option that sets it) and `transition` (of its updates, default
     `FOLLOW_TRANSITION_S`, 1 s). Its `command` is the source's values as an
     attributes-only command, written by the engine (7.1), never by the owner;
@@ -383,8 +384,14 @@ their own do not set it).
 - `lift_on_off(rec)`: remove tombstones with `lift_when_off` (called when the
   lamp is observed off).
 - `release_manual(rec, now, off=False)`: follow layers follow again what a person
-  took over: all of them when the lamp is observed off (`off`, next to
-  `lift_on_off`), else those whose `manual_until` has passed (the TTL timer).
+  took over: all of them when the lamp is switched off (`off`), else those whose
+  `manual_until` has passed (the TTL timer). Switched off is: someone else's off
+  (a person, a scene, another automation); Layers' own off while the base is off
+  or unknown; and the base going off through `layers.set` while the lamp is
+  observed off. Layers' own off over a base that is `on` is not: a layer holding
+  the lamp off is a pause, and when it is cleared the lamp comes back as the
+  person left it. `lift_on_off` has no such exception: a dark lamp may be lit by
+  a `resume_after_manual` layer again, whoever made it dark.
 - `record_observed_as_base(rec, obs, caps, now, source)`: `base =
   observed_to_command(obs, caps)`.
 
