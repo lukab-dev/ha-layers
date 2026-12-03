@@ -232,6 +232,11 @@ class LayersPanel extends HTMLElement {
     return (st && st.attributes.friendly_name) || eid;
   }
 
+  _level(priority) {
+    const found = Object.entries(this._data.levels || {}).find(([, [lo, hi]]) => priority >= lo && priority <= hi);
+    return found ? found[0] : "";
+  }
+
   _unit() { return (this._hass.config.unit_system || {}).temperature || "°"; }
 
   _command(cmd, domain) {
@@ -411,7 +416,7 @@ class LayersPanel extends HTMLElement {
     if (!eid) return `<div class="muted">Choose a lamp to see its layers, what it shows and why.</div>`;
     const e = d.entities[eid];
     const layers = [...e.layers].reverse().map((l) => {
-      const meta = [l.mode !== "set" ? l.mode : null, l.strength && l.strength !== "soft" ? l.strength : null,
+      const meta = [this._level(l.priority), l.mode !== "set" ? l.mode : null, l.strength && l.strength !== "soft" ? l.strength : null,
         l.owner ? `by ${l.owner}` : null, l.source ? `follows ${this._name(l.source)}` : null,
         l.manual_until ? "a person's change holds it" : null].filter(Boolean);
       const left = l.expires_at ? `<span data-expires="${esc(l.expires_at)}">${esc(this._left(l.expires_at))}</span>` : "";
@@ -447,7 +452,7 @@ class LayersPanel extends HTMLElement {
     const d = this._data;
     const rows = d.layers.filter((l) => !this._query || l.id.includes(this._query)).map((l) => `
       <tr class="click" data-layer="${esc(l.id)}"><td><b>${esc(l.id)}</b></td>
-        <td>${l.priorities.join(", ")}</td>
+        <td>${l.priorities.join(", ")} <span class="muted">${esc([...new Set(l.priorities.map((p) => this._level(p)))].join(", "))}</span></td>
         <td>${l.entities.length} lamp${l.entities.length === 1 ? "" : "s"}, on top on ${l.active_on.length}</td>
         <td>${esc(l.strengths.join(", "))}</td>
         <td>${esc(l.owners.join(", ") || "–")}</td></tr>`).join("");

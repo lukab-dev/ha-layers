@@ -119,6 +119,7 @@ async def test_overview_shows_the_stack_and_the_layers_in_use(
          "owners": ["automation.evening"], "strengths": ["soft"], "active_on": [B]},
     ]
     assert data["counts"]["layered"] == 2
+    assert data["levels"]["activity"] == [60, 79]
 
 
 async def test_overview_without_layers_loaded(hass: HomeAssistant) -> None:

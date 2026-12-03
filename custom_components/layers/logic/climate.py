@@ -43,9 +43,10 @@ window, as a locked layer). Soft layers at or above it are taken back, as on a l
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
+from .levels import LEVELS, pick
 from .model import (
     ARRIVED_HOLD_S,
     DIV_DELIVERY,
@@ -467,6 +468,7 @@ class ClimateSetRequest:
     layer: str
     command: ClimateCommand
     priority: int | None = None
+    level: str | None = None     # instead of a priority: a named level (levels.py)
     mode: str = MODE_SET
     expires_at: float | None = None
     on_expire: str = ON_EXPIRE_SAFE
@@ -686,6 +688,8 @@ def apply_set(rec: ClimateRecord, req: ClimateSetRequest, now: float,
     tomb = rec.tombstones.get(req.layer)
     if tomb is not None and tomb.live(now):
         return SetResult(SET_SKIPPED_TOMBSTONED, req.layer)
+    if req.level is not None:
+        req = _at_level(rec, req, now, manual_priority)
     layer = rec.layers.get(req.layer)
     if layer is None or not layer.live(now):
         if req.only_if_present:
@@ -727,6 +731,20 @@ def apply_set(rec: ClimateRecord, req: ClimateSetRequest, now: float,
         layer.strength = req.strength
     rec.last_layers_change = now
     return SetResult(SET_UPDATED, req.layer)
+
+
+def _at_level(rec: ClimateRecord, req: ClimateSetRequest, now: float,
+              manual_priority: int) -> ClimateSetRequest:
+    """The request with its level turned into this thermostat's number (levels.pick)."""
+    layer = rec.layers.get(req.layer)
+    current = layer.priority if layer is not None and layer.live(now) else None
+    others = {other.priority for other in live_layers(rec, now) if other.id != req.layer}
+    priority = pick(req.level, current, lambda p: p not in others and p != manual_priority)
+    if priority is None:
+        low, high = LEVELS[req.level]
+        raise _invalid(rec, req.layer, f"every priority of level {req.level} ({low}-{high}) "
+                                       "is taken on this thermostat")
+    return replace(req, priority=priority, level=None)
 
 
 def _check_priority(rec: ClimateRecord, priority: int, layer_id: str, now: float) -> None:

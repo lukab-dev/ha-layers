@@ -116,7 +116,7 @@ target:
   entity_id: [light.floor_lamp, light.sofa_lamp]
 data:
   layer: tv          # any name you like
-  priority: 40       # 1-99, higher wins
+  priority: activity # how important it is, see "Priority levels" below
   state: "off"
   transition: 10
 ```
@@ -153,11 +153,11 @@ Two automations that know nothing about each other, sharing the sofa lamp.
           sequence:
             - action: layers.set
               target: {entity_id: [light.floor_lamp, light.sofa_lamp]}
-              data: {layer: tv, priority: 40, state: "off", transition: 10,
+              data: {layer: tv, priority: activity, state: "off", transition: 10,
                      ttl: "06:00:00", owner: tv_dim}
             - action: layers.set    # dim the dining lamp only if it is already on
               target: {entity_id: light.dining_pendant}
-              data: {layer: tv, priority: 40, mode: adjust, brightness_pct: 25,
+              data: {layer: tv, priority: activity, mode: adjust, brightness_pct: 25,
                      transition: 10, ttl: "06:00:00", owner: tv_dim}
         - conditions: [{condition: trigger, id: stop}]
           sequence:
@@ -172,7 +172,7 @@ Two automations that know nothing about each other, sharing the sofa lamp.
   actions:
     - action: layers.set
       target: {entity_id: light.sofa_lamp}
-      data: {layer: washer, priority: 70, state: "on", xy_color: [0.679, 0.318],
+      data: {layer: washer, priority: alert, state: "on", xy_color: [0.679, 0.318],
              brightness_pct: 100, ttl: "04:00:00", owner: washer_done}
 
 - alias: "Washer emptied: give the lamp back"
@@ -199,8 +199,25 @@ What the sofa lamp does through the evening:
 
 ## The basics
 
-**A layer** has a name, a priority from 1 to 99, and what the light should do. Each
-light shows its highest-priority layer. A light can hold one layer per priority.
+**A layer** has a name, a priority, and what the light should do. Each light shows its
+highest-priority layer.
+
+**Priority levels.** Give a priority as one of five words, or as a number from 1 to 99:
+
+| Level | Numbers | For |
+|---|---|---|
+| `background` | 1-19 | what is always there underneath: a circadian follow layer |
+| `schedule` | 20-39 | the time of day: evening, night, holiday |
+| `presence` | 40-59 | someone is there: motion, occupancy |
+| `activity` | 60-79 | something someone started: a film, cooking, reading |
+| `alert` | 80-99 | it has to be seen: the doorbell, an alarm, a window left open |
+
+Each light gives a layer at a level its own number from that range: the next one above
+the other layers at that level, so among equals the newest is on top. Setting the same
+layer again keeps its number. A light holds one layer per number, so with numbers you
+pick them yourself; with levels Layers does. You can mix both. On a thermostat a level
+never takes the manual priority (80 by default): a person at the dial beats every
+activity, and an alert goes above them.
 
 **The base** is what a light shows when it has no layers. You never set it directly: it
 is simply how people and your other automations leave the light.
@@ -213,13 +230,13 @@ is simply how people and your other automations leave the light.
 - `mode: follow` with a `source`: like `adjust`, but the brightness and colour come from
   another entity's attributes and change when it does. Point it at an
   [Adaptive Lighting](https://github.com/basnijholt/adaptive-lighting) switch or a
-  template sensor; Layers does no circadian maths itself. Give it a low priority, so a
-  TV dim or a nightlight sits above it:
+  template sensor; Layers does no circadian maths itself. Give it `priority: background`,
+  so a TV dim or a nightlight sits above it:
 
   ```yaml
   action: layers.set
   target: {entity_id: [light.sofa, light.reading]}
-  data: {layer: circadian, priority: 10, mode: follow,
+  data: {layer: circadian, priority: background, mode: follow,
          source: switch.adaptive_lighting_living_room}
   ```
 
@@ -291,7 +308,7 @@ the light.
 ```yaml
 action: layers.set
 target: {entity_id: light.sofa}
-data: {layer: bins, priority: 70, xy_color: [0.6, 0.38], brightness: 255,
+data: {layer: bins, priority: alert, xy_color: [0.6, 0.38], brightness: 255,
        strength: sticky, until: "23:00:00"}
 ```
 
@@ -364,14 +381,14 @@ data: {layer: base, hvac_mode: heat, temperature: 21}
 # Nobody home: two degrees lower
 action: layers.set
 target: {entity_id: [climate.lounge, climate.study]}
-data: {layer: away, priority: 50, mode: adjust, offset: -2}
+data: {layer: away, priority: presence, mode: adjust, offset: -2}
 ```
 
 ```yaml
 # A window opens: heating off in that room until it closes
 action: layers.set
 target: {entity_id: climate.lounge}
-data: {layer: window, priority: 90, hvac_mode: "off", strength: locked}
+data: {layer: window, priority: alert, hvac_mode: "off", strength: locked}
 # ...and when it closes:
 action: layers.clear
 target: {entity_id: climate.lounge}

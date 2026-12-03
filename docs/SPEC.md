@@ -51,6 +51,14 @@ See `model.py`. One `Record` per enrolled lamp:
     default, like the follow fields; a follow layer is always `soft`.
   - **One layer id per priority per lamp.** Setting a new id at a priority
     another id already holds on that lamp is an error (`priority_conflict`).
+  - **Levels** (`logic/levels.py`). `priority` may instead be a level:
+    `background` 1-19, `schedule` 20-39, `presence` 40-59, `activity` 60-79,
+    `alert` 80-99 (`SetRequest.level`). Per lamp, after the tombstone check, the
+    level becomes a number (`levels.pick`): the layer's own priority while it is
+    live and in that range; else the first number free of other live layers
+    above the highest such number in the range, else the highest free one below;
+    a full range is `invalid_request`. On a thermostat the manual priority
+    counts as taken. Only the number is stored.
 - `tombstones[id]`: created when `take_back` drops a layer. A later `set` of that
   id on that lamp is skipped until the owner `clear`s the id or the tombstone
   expires (it inherits the dropped layer's `expires_at`). With
@@ -896,7 +904,7 @@ Turning it on sends nothing; `layers.sync` pushes.
 
 | Service | Fields |
 |---|---|
-| `layers.set` | target (entity/group); `layer`; `priority` (1–99); `mode`; `state`; `brightness` \| `brightness_pct`; one of `color_temp_kelvin`, `xy_color`, `hs_color`, `rgb_color`; `transition`; `ttl` \| `until`; `resume_after_manual`; `on_expire`; `only_if_present`; `owner`; `strength` (`soft` / `sticky` / `locked`; named layers only, never on a follow layer); `source`, `manual_timeout` (`mode: follow` only, which takes no `state`, brightness or colour) |
+| `layers.set` | target (entity/group); `layer`; `priority` (1–99, or a level: 2, "Levels"); `mode`; `state`; `brightness` \| `brightness_pct`; one of `color_temp_kelvin`, `xy_color`, `hs_color`, `rgb_color`; `transition`; `ttl` \| `until`; `resume_after_manual`; `on_expire`; `only_if_present`; `owner`; `strength` (`soft` / `sticky` / `locked`; named layers only, never on a follow layer); `source`, `manual_timeout` (`mode: follow` only, which takes no `state`, brightness or colour) |
 | `layers.set` on `climate.*` | as above, with `hvac_mode`, `temperature`, `preset_mode`, and `offset` (`mode: adjust` only, which takes nothing else); `state`, brightness, colour and `mode: follow` do not apply (section 8) |
 | `layers.clear` | optional target; `layer` (id, `active`, `all` — `active` and `all` need a target; `base` is refused); `transition` |
 | `layers.set_base` | target: scenes, or `entities` (as `scene.apply`), not both; `transition` |

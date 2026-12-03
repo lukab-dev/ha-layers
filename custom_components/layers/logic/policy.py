@@ -28,9 +28,10 @@ shows it, and an owner's clear of it is never swallowed by the safety rule.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .capability import MATCH_YES, matches, observed_to_command, project, raises_output
+from .levels import LEVELS, pick
 from .model import (
     Caps,
     Command,
@@ -178,6 +179,19 @@ def _set_base(rec: Record, command: Command | None, source: str, now: float) -> 
     rec.base = command
     rec.base_source = source
     rec.base_at = now
+
+
+def _at_level(rec: Record, req: SetRequest, now: float) -> SetRequest:
+    """The request with its level turned into this lamp's number (levels.pick)."""
+    layer = rec.layers.get(req.layer)
+    current = layer.priority if layer is not None and layer.live(now) else None
+    priority = pick(req.level, current, lambda p: _priority_holder(rec, p, req.layer, now) is None)
+    if priority is None:
+        low, high = LEVELS[req.level]
+        raise PolicyError(ERR_INVALID_REQUEST, entity_id=rec.entity_id, layer=req.layer,
+                          reason=f"every priority of level {req.level} ({low}-{high}) is taken "
+                                 "on this lamp")
+    return replace(req, priority=priority, level=None)
 
 
 def _priority_holder(rec: Record, priority: int, layer_id: str, now: float) -> str | None:
@@ -498,6 +512,8 @@ def _set_named_layer(
     tombstone = rec.tombstones.get(layer_id)
     if tombstone is not None and tombstone.live(now):
         return SetResult(SET_SKIPPED_TOMBSTONED, layer_id)
+    if req.level is not None:
+        req = _at_level(rec, req, now)
 
     layer = rec.layers.get(layer_id)
     if layer is None or not layer.live(now):

@@ -31,7 +31,7 @@ async def _setup(hass: HomeAssistant, *, booting: bool = False) -> None:
         # A layer stored from before the restart; the film ended while Home Assistant was down.
         await hass.services.async_call(
             DOMAIN, "set",
-            {"entity_id": "light.lamp_a", "layer": "tv", "priority": 40, "state": "off"},
+            {"entity_id": "light.lamp_a", "layer": "tv", "priority": "activity", "state": "off"},
             blocking=True,
         )
         await settle(hass)

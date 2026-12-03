@@ -27,6 +27,7 @@ from homeassistant.helpers.event import async_call_later
 
 from .const import CLIMATE_DOMAIN, CONF_DEFAULT_POLICY, DOMAIN
 from .engine import SIGNAL_UPDATE
+from .logic.levels import LEVELS
 from .logic.model import POLICY_TAKE_BACK
 from .membership import area_of, choice_of, sources, waiting
 
@@ -141,6 +142,7 @@ def overview(hass: HomeAssistant) -> dict[str, Any]:
         "entities": entities,
         "waiting": pending,
         "layers": _layers_in_use(described),
+        "levels": {name: list(band) for name, band in LEVELS.items()},
         "counts": {
             "lamps": sum(1 for e in entities if not e.startswith(f"{CLIMATE_DOMAIN}.")),
             "thermostats": sum(1 for e in entities if e.startswith(f"{CLIMATE_DOMAIN}.")),

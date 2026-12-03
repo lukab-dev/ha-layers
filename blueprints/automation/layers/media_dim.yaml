@@ -65,13 +65,25 @@ blueprint:
     priority:
       name: Priority
       description: >-
-        1–99, higher wins. Keep notifications that should show over the film above this.
-      default: 40
+        How important the film is next to your other automations. Activity sits above
+        schedules and motion, and below alerts (the doorbell, a window left open), so those
+        still show during the film. Or type a number from 1 to 99. Needs Layers 0.4.0b11 or
+        newer for the names; older versions take a number.
+      default: activity
       selector:
-        number:
-          min: 1
-          max: 99
-          mode: box
+        select:
+          custom_value: true
+          options:
+            - label: Background (1-19)
+              value: background
+            - label: Schedule (20-39)
+              value: schedule
+            - label: Presence (40-59)
+              value: presence
+            - label: Activity (60-79)
+              value: activity
+            - label: Alert (80-99)
+              value: alert
     fade_in:
       name: Fade into the film
       default: 10

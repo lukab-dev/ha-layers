@@ -632,6 +632,7 @@ class SetRequest:
     layer: str                   # a layer id, "base" or "active"
     command: Command             # state may be None for adjust / attribute-only edits
     priority: int | None = None
+    level: str | None = None     # instead of a priority: a named level (levels.py)
     mode: str = MODE_SET
     expires_at: float | None = None
     resume_after_manual: bool = False

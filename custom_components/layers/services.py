@@ -52,6 +52,7 @@ from .const import (
     SERVICE_SYNC,
 )
 from .logic.climate import HVAC_MODES, ClimateCommand, ClimateSetRequest
+from .logic.levels import LEVEL_NAMES
 from .logic.model import (
     LAYER_ACTIVE,
     LAYER_ALL,
@@ -84,6 +85,25 @@ _BRIGHTNESS = ("brightness", "brightness_pct")
 _COLORS = ("color_temp_kelvin", "xy_color", "hs_color", "rgb_color")
 _CLIMATE = (ATTR_HVAC_MODE, ATTR_TEMPERATURE, ATTR_PRESET_MODE, ATTR_OFFSET)
 _ID = re.compile(LAYER_ID_PATTERN)
+
+
+def _priority(value: Any) -> int | str:
+    """A number 1-99, or a level's name (logic/levels.py). The editor sends numbers as text."""
+    if isinstance(value, str) and value.strip().lower() in LEVEL_NAMES:
+        return value.strip().lower()
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        raise vol.Invalid(f"a priority is a number {PRIORITY_MIN}-{PRIORITY_MAX} or one of "
+                          f"{', '.join(LEVEL_NAMES)}") from None
+    if isinstance(value, float) and value != number:
+        raise vol.Invalid("a priority is a whole number")
+    return vol.Range(PRIORITY_MIN, PRIORITY_MAX)(number)
+
+
+def _split_priority(data: dict[str, Any]) -> tuple[int | None, str | None]:
+    value = data.get(ATTR_PRIORITY)
+    return (None, value) if isinstance(value, str) else (value, None)
 
 
 def _set_layer_id(value: Any) -> str:
@@ -163,7 +183,7 @@ SET_SCHEMA = vol.All(
     cv.make_entity_service_schema(
         {
             vol.Required(ATTR_LAYER): _set_layer_id,
-            vol.Optional(ATTR_PRIORITY): vol.All(vol.Coerce(int), vol.Range(PRIORITY_MIN, PRIORITY_MAX)),
+            vol.Optional(ATTR_PRIORITY): _priority,
             vol.Optional(ATTR_MODE, default=MODE_SET): vol.In(MODES),
             vol.Optional(ATTR_STATE): vol.All(cv.string, vol.Lower, vol.In([ON, OFF])),
             vol.Exclusive("brightness", "brightness"): vol.All(vol.Coerce(int), vol.Range(1, 255)),
@@ -279,7 +299,8 @@ def _climate_request(data: dict[str, Any]) -> ClimateSetRequest:
         layer=data[ATTR_LAYER],
         command=ClimateCommand(data.get(ATTR_HVAC_MODE), data.get(ATTR_TEMPERATURE),
                                data.get(ATTR_PRESET_MODE), data.get(ATTR_OFFSET)),
-        priority=data.get(ATTR_PRIORITY),
+        priority=_split_priority(data)[0],
+        level=_split_priority(data)[1],
         mode=data[ATTR_MODE],
         expires_at=_expires_at(data),
         on_expire=data[ATTR_ON_EXPIRE],
@@ -334,7 +355,7 @@ def _expires_at(data: dict[str, Any]) -> float | None:
 
 
 def _policy_error(err: PolicyError, req: SetRequest) -> ServiceValidationError:
-    placeholders = {"layer": req.layer, "entity_id": "", "priority": str(req.priority),
+    placeholders = {"layer": req.layer, "entity_id": "", "priority": str(req.priority or req.level),
                     "other": "", "reason": str(err)}
     placeholders.update({k: str(v) for k, v in err.placeholders.items()})
     return ServiceValidationError(
@@ -383,7 +404,8 @@ def _set_lamps(call: ServiceCall, engine: Engine, data: dict[str, Any],
     req = SetRequest(
         layer=data[ATTR_LAYER],
         command=_command(data),
-        priority=data.get(ATTR_PRIORITY),
+        priority=_split_priority(data)[0],
+        level=_split_priority(data)[1],
         mode=data[ATTR_MODE],
         expires_at=_expires_at(data),
         resume_after_manual=data[ATTR_RESUME_AFTER_MANUAL],

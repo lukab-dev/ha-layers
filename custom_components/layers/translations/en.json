@@ -121,6 +121,35 @@
         "edit_active": "Edit the active layer",
         "base_keep_layers": "Keep the layers (change the base only)"
       }
+    },
+    "priority_level": {
+      "options": {
+        "background": "Background (1-19)",
+        "schedule": "Schedule (20-39)",
+        "presence": "Presence (40-59)",
+        "activity": "Activity (60-79)",
+        "alert": "Alert (80-99)"
+      }
+    },
+    "strength": {
+      "options": {
+        "soft": "Soft: a change by hand removes it",
+        "sticky": "Sticky: only a change to this lamp removes it",
+        "locked": "Locked: only a clear removes it"
+      }
+    },
+    "mode": {
+      "options": {
+        "set": "Set: on or off, brightness and colour",
+        "adjust": "Adjust: only brightness or colour, if the lamp is on",
+        "follow": "Follow: brightness and colour from another entity"
+      }
+    },
+    "on_expire": {
+      "options": {
+        "safe": "Safe: running out may only turn off or dim",
+        "render": "Restore: show whatever is below, even if it turns a lamp on"
+      }
     }
   },
   "entity": {
@@ -177,11 +206,11 @@
       "fields": {
         "layer": {
           "name": "Layer",
-          "description": "A layer id (lowercase letters, digits, underscores), or `base`, or `active` for whichever layer is on top."
+          "description": "A short name for this layer, such as `movie` or `motion`. Set the same name again to change it, clear it by its name. `base` changes what is underneath; `active` changes whichever layer is on top."
         },
         "priority": {
           "name": "Priority",
-          "description": "1-99. Higher sits on top. Needed when the layer does not exist yet."
+          "description": "How important this layer is: the lamp shows the most important one. Background: always there underneath. Schedule: the time of day. Presence: someone is there (motion). Activity: something someone started (a film, cooking). Alert: it has to be seen (the doorbell, a window left open). Among layers of one level, the newest is on top. Or type a number from 1 to 99. Needed when the layer doesn't exist yet."
         },
         "mode": {
           "name": "Mode",
@@ -220,8 +249,8 @@
           "description": "Seconds, if the lamp supports it."
         },
         "ttl": {
-          "name": "Time to live",
-          "description": "The layer expires after this long unless it is set again (a lease)."
+          "name": "For how long",
+          "description": "The layer goes after this long, unless it is set again first. Leave it out for a layer that stays until it is cleared."
         },
         "until": {
           "name": "Until",
@@ -253,7 +282,7 @@
         },
         "strength": {
           "name": "Strength",
-          "description": "What someone else's change does to this layer. soft (default): it takes the lamp back. sticky: a scene, a wall button or another automation goes underneath and the layer stays; changing this lamp itself removes it. locked: every change goes underneath; only clearing the layer (or turning Apply off) ends it."
+          "description": "What a change by someone else does. Soft: it takes the lamp back and the layer goes. Sticky: a scene, a wall button or another automation goes underneath and the layer stays; changing this lamp itself still removes it. Locked: everything goes underneath; only clearing the layer ends it."
         },
         "hvac_mode": {
           "name": "HVAC mode",
@@ -270,6 +299,20 @@
         "offset": {
           "name": "Offset",
           "description": "Climate entities, mode: adjust only: added to the temperature below (-2 is two degrees lower), only while the thermostat is not off."
+        }
+      },
+      "sections": {
+        "color_fields": {
+          "name": "Other colours and brightness",
+          "description": "RGB, XY or HS colour instead of a colour temperature, and brightness out of 255."
+        },
+        "thermostat_fields": {
+          "name": "Thermostats",
+          "description": "For climate entities. Lamps ignore these."
+        },
+        "advanced_fields": {
+          "name": "More options",
+          "description": "How the layer behaves. The defaults suit most automations."
         }
       }
     },

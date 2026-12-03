@@ -12,20 +12,17 @@ set:
       selector:
         text:
     priority:
-      example: 40
-      selector:
-        number:
-          min: 1
-          max: 99
-          mode: box
-    mode:
-      default: set
+      example: activity
       selector:
         select:
+          custom_value: true
+          translation_key: priority_level
           options:
-            - set
-            - adjust
-            - follow
+            - background
+            - schedule
+            - presence
+            - activity
+            - alert
     state:
       example: "on"
       selector:
@@ -33,12 +30,6 @@ set:
           options:
             - "on"
             - "off"
-    brightness:
-      selector:
-        number:
-          min: 1
-          max: 255
-          mode: slider
     brightness_pct:
       selector:
         number:
@@ -52,97 +43,123 @@ set:
           unit: kelvin
           min: 1500
           max: 7000
-    xy_color:
-      example: "[0.68, 0.31]"
-      selector:
-        object:
-    hs_color:
-      example: "[15, 100]"
-      selector:
-        object:
-    rgb_color:
-      selector:
-        color_rgb:
-    transition:
-      selector:
-        number:
-          min: 0
-          max: 300
-          step: 0.5
-          unit_of_measurement: seconds
-          mode: box
     ttl:
       selector:
         duration:
-    until:
-      selector:
-        datetime:
-    resume_after_manual:
-      default: false
-      selector:
-        boolean:
-    on_expire:
-      default: safe
-      selector:
-        select:
-          options:
-            - safe
-            - render
-    only_if_present:
-      default: false
-      selector:
-        boolean:
-    owner:
-      example: tv_dim
-      selector:
-        text:
-    source:
-      example: switch.adaptive_lighting_living_room
-      selector:
-        entity:
-    manual_timeout:
-      selector:
-        duration:
-    strength:
-      default: soft
-      selector:
-        select:
-          options:
-            - soft
-            - sticky
-            - locked
-    hvac_mode:
-      example: heat
-      selector:
-        select:
-          options:
-            - "off"
-            - heat
-            - cool
-            - heat_cool
-            - auto
-            - dry
-            - fan_only
-    temperature:
-      example: 20.5
-      selector:
-        number:
-          min: -50
-          max: 100
-          step: 0.1
-          mode: box
-    preset_mode:
-      example: eco
-      selector:
-        text:
-    offset:
-      example: -2
-      selector:
-        number:
-          min: -30
-          max: 30
-          step: 0.5
-          mode: box
+    color_fields:
+      collapsed: true
+      fields:
+        rgb_color:
+          selector:
+            color_rgb:
+        xy_color:
+          example: "[0.68, 0.31]"
+          selector:
+            object:
+        hs_color:
+          example: "[15, 100]"
+          selector:
+            object:
+        brightness:
+          selector:
+            number:
+              min: 1
+              max: 255
+              mode: slider
+    thermostat_fields:
+      collapsed: true
+      fields:
+        hvac_mode:
+          example: heat
+          selector:
+            select:
+              options:
+                - "off"
+                - heat
+                - cool
+                - heat_cool
+                - auto
+                - dry
+                - fan_only
+        temperature:
+          example: 20.5
+          selector:
+            number:
+              min: -50
+              max: 100
+              step: 0.1
+              mode: box
+        preset_mode:
+          example: eco
+          selector:
+            text:
+        offset:
+          example: -2
+          selector:
+            number:
+              min: -30
+              max: 30
+              step: 0.5
+              mode: box
+    advanced_fields:
+      collapsed: true
+      fields:
+        strength:
+          default: soft
+          selector:
+            select:
+              translation_key: strength
+              options:
+                - soft
+                - sticky
+                - locked
+        mode:
+          default: set
+          selector:
+            select:
+              translation_key: mode
+              options:
+                - set
+                - adjust
+                - follow
+        until:
+          selector:
+            datetime:
+        resume_after_manual:
+          default: false
+          selector:
+            boolean:
+        on_expire:
+          default: safe
+          selector:
+            select:
+              translation_key: on_expire
+              options:
+                - safe
+                - render
+        only_if_present:
+          default: false
+          selector:
+            boolean:
+        owner:
+          example: tv_dim
+          selector:
+            text:
+        source:
+          example: switch.adaptive_lighting_living_room
+          selector:
+            entity:
+        manual_timeout:
+          selector:
+            duration:
+        transition:
+          selector:
+            number:
+              min: 0
+              max: 300
+              step: 0.5
+              unit_of_measurement: seconds
+              mode: box
 
 set_base:
   target:
