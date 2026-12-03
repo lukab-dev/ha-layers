@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from custom_components.layers.logic.levels import LEVELS, level_of, pick
+from layers_logic.levels import LEVELS, level_of, pick
 
 
 def free_except(*taken: int):
