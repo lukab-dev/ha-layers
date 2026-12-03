@@ -61,7 +61,7 @@ from .logic.climate import (
     DEFAULT_REPORT_WINDOW_S,
 )
 from .logic.model import DEFAULT_POLICIES, POLICY_TAKE_BACK
-from .membership import Resolution, bullets, choice_of, name_of, resolve
+from .membership import Resolution, bullets, choice_of, name_of, resolve, waiting
 
 CHOICE_KEYS = (CONF_AREAS, CONF_FLOORS, CONF_LABELS, CONF_PICKED)
 POLICY_LISTS = (CONF_EDIT_ACTIVE, CONF_BASE_KEEP, CONF_REASSERT)
@@ -263,12 +263,7 @@ class LayersOptionsFlow(OptionsFlowWithReload):
         return "\n\n".join(lines)
 
     def _waiting(self) -> set[str]:
-        """What the saved areas, floors and labels bring now that isn't managed."""
-        choice = choice_of(self.config_entry.options)
-        if not (choice[CONF_AREAS] or choice[CONF_FLOORS] or choice[CONF_LABELS]):
-            return set()
-        res = resolve(self.hass, **choice, enrolled=self._enrolled)
-        return res.entities - self._enrolled
+        return waiting(self.hass, self.config_entry.options)
 
     # ------------------------------------------------------------------ lamps
 

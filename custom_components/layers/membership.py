@@ -182,6 +182,50 @@ def resolve(
     return res
 
 
+def waiting(hass: HomeAssistant, options: Mapping[str, Any]) -> set[str]:
+    """What the saved areas, floors and labels bring now that isn't managed yet."""
+    choice = choice_of(options)
+    if not (choice[CONF_AREAS] or choice[CONF_FLOORS] or choice[CONF_LABELS]):
+        return set()
+    enrolled = set(options.get(CONF_ENTITIES, []))
+    return resolve(hass, **choice, enrolled=enrolled).entities - enrolled
+
+
+def area_of(hass: HomeAssistant, entity_id: str) -> str | None:
+    """The entity's own area, or else its device's."""
+    entry = er.async_get(hass).async_get(entity_id)
+    if entry is None:
+        return None
+    if entry.area_id:
+        return entry.area_id
+    if entry.device_id and (device := dr.async_get(hass).async_get(entry.device_id)):
+        return device.area_id
+    return None
+
+
+def sources(hass: HomeAssistant, options: Mapping[str, Any]) -> dict[str, list[dict[str, str]]]:
+    """Why each entity is in the choice: which area, floor, label or group brings it,
+    or that it was picked by hand. An entity can come more than one way."""
+    choice = choice_of(options)
+    enrolled = set(options.get(CONF_ENTITIES, []))
+    out: dict[str, list[dict[str, str]]] = {}
+
+    def add(entity_ids: Iterable[str], kind: str, ref: str) -> None:
+        for entity_id in entity_ids:
+            out.setdefault(entity_id, []).append({"kind": kind, "id": ref})
+
+    for entity_id in dict.fromkeys(choice[CONF_PICKED]):
+        res = resolve(hass, picked=[entity_id], enrolled=enrolled)
+        if entity_id in res.groups:
+            add(res.groups[entity_id], "group", entity_id)
+        else:
+            add(res.entities, "picked", entity_id)
+    for kind, key in (("area", CONF_AREAS), ("floor", CONF_FLOORS), ("label", CONF_LABELS)):
+        for ref in choice[key]:
+            add(resolve(hass, enrolled=enrolled, **{key: [ref]}).entities, kind, ref)
+    return out
+
+
 def name_of(hass: HomeAssistant, entity_id: str) -> str:
     state = hass.states.get(entity_id)
     name = state.name if state is not None else None

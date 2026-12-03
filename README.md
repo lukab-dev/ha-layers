@@ -36,6 +36,8 @@ can go stale.
   if needed, and catches up with lights that were offline.
 - **A timer never lights a dark room.** When a layer runs out, it may only turn a light
   off or dim it.
+- **You can see why.** The **Layers** page in the sidebar shows each light's layers, which
+  one wins, how long it has left, and what happened the last time someone changed it.
 - **Opt-in.** Only the lights you choose are managed, and only through Layers' own
   actions. Your other automations and scenes keep working as they are.
 
@@ -70,6 +72,23 @@ behind your back, and a lamp moved out of an area can't strand the layers it hol
 **Configure** has up to three pages: **Lamps**, **When someone changes a lamp by hand**
 (see [below](#when-someone-changes-a-light-by-hand)), and **Thermostats** once one is
 managed. Its first page says how many lamps Layers manages and whether **Apply** is on.
+
+### The Layers panel
+
+**Layers** in the sidebar (for administrators) shows what Layers is doing, live:
+
+- **Lamps**, grouped by area: each lamp's layers with the winning one highlighted, what
+  the lamp shows now, and a dot when it needs a look (unavailable, still sending, out of
+  step). Lamps your areas and labels bring that aren't managed yet are listed in their
+  area.
+- **A lamp's details**: its layers top first, with their mode, strength, owner and time
+  left; what Layers wants it to show and what it shows; what a change by hand does to it,
+  and what the last one did; and why it is managed (which area, label or group).
+- **Layers in use**: every layer id, at which priorities, on how many lamps, and who set
+  it. Choose one to see its lamps.
+
+The panel only shows; it changes nothing. You change the setup under **Change setup**,
+and layers with the actions below. It is in English only for now.
 
 Needs Home Assistant 2026.7 or newer.
 

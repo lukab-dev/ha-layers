@@ -9,8 +9,12 @@ None right now.
 
 ## Next
 
-- **A dashboard for the per-light and per-thermostat sensors**: a view to paste in that
-  draws each stack, lists what is pending or failed, and shows which layers are in use.
+- **Setting up in the panel.** The panel only shows for now. Next: choosing lamps and
+  their manual-change policy there, with the same rules and check step as **Configure**,
+  and clearing a layer or syncing a lamp from its details.
+- **A log in the panel**: who took a lamp back and when, what was dropped, and why a
+  lamp did what it did, from what Layers already records for diagnostics.
+- **The panel in other languages.** Its text is English only.
 - **Area and label targets** on `layers.*`. The code accepts them already; they need tests
   and documentation.
 - **Waiting lamps as a repair.** A lamp that turns up later in an area or label you chose

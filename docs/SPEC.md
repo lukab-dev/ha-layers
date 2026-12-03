@@ -962,6 +962,23 @@ Home Assistant's scene (5.6).
   section, collapsed while empty; they only offer managed lamps), and `climate` while a
   thermostat is managed. Each page saves only its own keys and reloads the entry.
 
+### 7.9 Panel (`websocket.py`, `frontend/layers-panel.js`)
+
+- A sidebar panel, `require_admin`, registered when the entry is set up and only when
+  `frontend` is loaded. It stays through a reload (saving a Lamps page reloads the
+  entry, and an open panel would be sent away) and is removed with the entry. The
+  script is served from `/layers_static/`, its URL carrying a hash of the file.
+- Two websocket commands, admin only and read-only: `layers/overview` answers once;
+  `layers/subscribe` answers at once and again on `SIGNAL_UPDATE`, at most every 0.5 s.
+  Both send `describe()` for every entity with its name, its area (own, or its
+  device's) and `via` (what in the saved choice brings it: `picked`, `group`, `area`,
+  `floor`, `label`), plus the status, Apply, the saved choice with names, the waiting
+  entities, the areas in floor order, and each layer id in use (priorities, entities,
+  owners, strengths, where it is on top). Without a loaded entry: `{"loaded": false}`.
+- The frontend is one web component with no build step. It reads the lamps' current
+  states from `hass`, re-renders only when one of those changes, and borrows nothing
+  from Home Assistant's frontend but `ha-menu-button`.
+
 ## 8. Climate (`logic/climate.py`, `climate_engine.py`)
 
 Climate entities have their own record (`ClimateRecord`), command and manager. Nothing

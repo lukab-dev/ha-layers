@@ -1,7 +1,7 @@
 {
   "domain": "layers",
   "name": "Layers",
-  "after_dependencies": ["light"],
+  "after_dependencies": ["frontend", "http", "light", "panel_custom", "websocket_api"],
   "codeowners": ["@lukab-dev"],
   "config_flow": true,
   "dependencies": [],
