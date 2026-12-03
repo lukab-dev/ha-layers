@@ -708,7 +708,8 @@ Assistant as an automation running a scene, the same as a motion sensor, so
   handled like `TRANSPORT_DOWN`. The entity reappearing after the grace on a
   lamp that is away (`FIRST`) is a return, judged like `TRANSPORT_UP`.
 - An enrolled lamp whose entity id is renamed is followed: its record moves to
-  the new id, the options' lamp lists are updated, and the entry reloads.
+  the new id, the options' lamp lists are updated, and the entry reloads. Only lists
+  the entry has are rewritten: an entry without `picked` (7.8) gets none.
 - The event filter and handlers must never raise. Every loop over lamps
   isolates each lamp; an exception on a lamp is logged and marks it `untrusted`
   (2), which also cancels its render.
@@ -931,6 +932,35 @@ Home Assistant's scene (5.6).
   `edited` and `held`; `dropped` with `scope: lamp` is a sticky signal someone
   dismissed at the lamp. It fires when a layer was dropped, edited or held;
   `logbook.py` describes `layers_render` so Activity shows the layer and owner.
+
+### 7.8 Setup and options (`config_flow.py`, `membership.py`)
+
+- The options hold `entities`, the list the engine manages, next to what it was worked
+  out from: `picked` (by hand), `areas`, `floors`, `labels`. An entry without `picked`
+  predates them: everything in `entities` counts as picked.
+- `entities` is worked out only when the Lamps page is saved (setup, or Configure →
+  Lamps), never by a registry change. A lamp that a saved area, floor or label brings
+  later is *waiting*: the menu and the Lamps page name it, and the next save adds it.
+- What a choice brings (`membership.resolve`):
+  - an area, a floor's areas and a label's areas: their `light` entities, by the entity's
+    own area or, without one, its device's;
+  - a label: every managed domain on entities carrying it, and on entities of devices
+    carrying it;
+  - never, through an area, floor or label: disabled or hidden entities, and config or
+    diagnostic ones (unless the entity carries the label itself);
+  - a group (platform `group`, or a state with `entity_id`, `group_entities` or
+    `is_hue_group`): picked by hand, its members (`targets.expand`), never the group;
+    an empty expansion refuses the page (`empty_group`). Reached otherwise, it is left
+    out and listed;
+  - an entity with no state: refused if picked (`no_state`), dropped otherwise, unless
+    enrolled already (its integration is reloading).
+- Saving the Lamps page goes through a check page that lists what starts and stops
+  being managed, the groups taken apart, the groups left out, new thermostats (climate
+  Apply goes off, 8.2) and per-lamp policies that leave with their lamp. A lamp that
+  holds a layer cannot leave (`holds_layers`): nothing would release it.
+- Options are a menu: `lamps`, `manual` (default policy, and the per-lamp lists in a
+  section, collapsed while empty; they only offer managed lamps), and `climate` while a
+  thermostat is managed. Each page saves only its own keys and reloads the entry.
 
 ## 8. Climate (`logic/climate.py`, `climate_engine.py`)
 

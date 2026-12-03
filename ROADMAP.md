@@ -13,6 +13,12 @@ None right now.
   draws each stack, lists what is pending or failed, and shows which layers are in use.
 - **Area and label targets** on `layers.*`. The code accepts them already; they need tests
   and documentation.
+- **Waiting lamps as a repair.** A lamp that turns up later in an area or label you chose
+  waits until you save **Configure → Lamps** again; the options say so, but only when you
+  open them. A repair could offer to add it.
+- **Rooms**: an area as a unit of its own, with its policy, its own Apply switch, and one
+  command to the room's group (a Hue room, a Zigbee group) when every lamp in it is due
+  the same thing.
 - **Manual-change behaviour by source**: choose what happens separately for a wall switch,
   the app, voice and other automations.
 - **A "never brighten" cap for `adjust` layers**, so a dim layer can't make a light

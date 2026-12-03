@@ -3,19 +3,31 @@
     "step": {
       "user": {
         "title": "Layers",
-        "description": "Choose the lamps Layers manages and what a manual change means by default. Layers never commands a lamp until an automation puts a layer on it, and it starts with commanding switched off (observe only).",
+        "description": "Layers lets automations borrow a lamp and give it back. Each automation puts a **layer** on the lamp, the lamp shows the layer with the highest priority, and when that layer is removed it shows the one below.\n\nChoose the lamps Layers manages. It sends a lamp nothing until an automation puts a layer on it, and it starts in watch-only mode (**Apply** off).",
         "data": {
-          "entities": "Lamps",
+          "areas": "Lights in these areas",
+          "floors": "Lights on these floors",
+          "labels": "Everything with these labels",
+          "picked": "And these lamps, switches and thermostats",
           "default_policy": "When someone changes a lamp by hand"
         },
         "data_description": {
-          "entities": "Individual lamps and switches only. Light groups, switch groups and vendor room groups are rejected: Layers expands them itself. A switch is held on or off; brightness and colour do not apply to it.",
-          "default_policy": "Take it back: the change becomes the lamp's base and the layers above it are dropped on that lamp. Edit active layer: the change goes into the layer on top. Keep layers: the change becomes the base, the layers stay."
+          "areas": "Brings each area's lights. Not its switches: a switch in a room is as likely to be a fridge as a lamp, so pick those below or give them a label. A lamp added to the area later joins when you next save this page.",
+          "floors": "Brings the lights of every area on the floor.",
+          "labels": "Brings every light, switch and thermostat that has the label, or whose device has it. A label on an area brings that area's lights.",
+          "picked": "A group brings its members: Layers manages each lamp on its own, so it can tell which one someone changed. A switch is only held on or off.",
+          "default_policy": "Take it back: their change becomes the lamp's base and the layers on that lamp are dropped. Edit the active layer: their change goes into the layer on top, which stays. Keep the layers: their change becomes the base, the layers stay, and the lamp shows their change until `layers.sync`."
         }
+      },
+      "confirm": {
+        "title": "Check before saving",
+        "description": "Layers will manage **{total}**.\n\n{changes}\n\nYou can change all of this later under **Configure**."
       }
     },
     "error": {
-      "not_a_lamp": "These are groups or have no state and cannot be managed: {entities}"
+      "no_state": "Not found, so they can't be managed: {entities}",
+      "empty_group": "These groups don't say which lamps they hold, so Layers can't take them apart: {entities}. Pick the lamps themselves.",
+      "nothing_chosen": "Choose at least one area, floor, label or lamp. An area or floor with no lights brings nothing."
     },
     "abort": {
       "single_instance_allowed": "Layers is already set up."
@@ -25,15 +37,66 @@
     "step": {
       "init": {
         "title": "Layers",
+        "description": "{summary}",
+        "menu_options": {
+          "lamps": "Lamps: which ones Layers manages",
+          "manual": "When someone changes a lamp by hand",
+          "climate": "Thermostats"
+        }
+      },
+      "lamps": {
+        "title": "Lamps",
+        "description": "{waiting}",
         "data": {
-          "entities": "Lamps",
-          "default_policy": "When someone changes a lamp by hand",
-          "edit_active_entities": "Lamps where a manual change edits the active layer",
-          "base_keep_layers_entities": "Lamps where a manual change keeps the layers",
-          "reassert_entities": "Entities where a change with no context is the device misbehaving: the layers are put back (a smart plug that comes back on by itself). App and automation changes still take it back; never for anything with a wall switch.",
-          "climate_manual_priority": "Climate: priority of a person's change",
-          "climate_manual_timeout": "Climate: a person's change lasts (minutes)",
-          "climate_report_window": "Climate: report-back window (seconds)"
+          "areas": "Lights in these areas",
+          "floors": "Lights on these floors",
+          "labels": "Everything with these labels",
+          "picked": "And these lamps, switches and thermostats"
+        },
+        "data_description": {
+          "areas": "Brings each area's lights. Not its switches: a switch in a room is as likely to be a fridge as a lamp, so pick those below or give them a label. A lamp added to the area later joins when you next save this page.",
+          "floors": "Brings the lights of every area on the floor.",
+          "labels": "Brings every light, switch and thermostat that has the label, or whose device has it. A label on an area brings that area's lights.",
+          "picked": "A group brings its members: Layers manages each lamp on its own, so it can tell which one someone changed. A switch is only held on or off."
+        }
+      },
+      "lamps_confirm": {
+        "title": "Check before saving",
+        "description": "Layers will manage **{total}**.\n\n{changes}"
+      },
+      "manual": {
+        "title": "When someone changes a lamp by hand",
+        "description": "\"Someone\" is anything that isn't Layers: a person at the switch, the app, voice, a scene or another automation. This decides what happens to the layers on that lamp.",
+        "data": {
+          "default_policy": "Usually"
+        },
+        "data_description": {
+          "default_policy": "Take it back: their change becomes the lamp's base and the layers on that lamp are dropped. Edit the active layer: their change goes into the layer on top, which stays. Keep the layers: their change becomes the base, the layers stay, and the lamp shows their change until `layers.sync`."
+        },
+        "sections": {
+          "exceptions": {
+            "name": "Lamps that do it differently",
+            "description": "A lamp can be in one of these lists at most. The others do what is chosen above.",
+            "data": {
+              "edit_active_entities": "Edit the active layer",
+              "base_keep_layers_entities": "Keep the layers",
+              "reassert_entities": "Put the layers back"
+            },
+            "data_description": {
+              "edit_active_entities": "Their change goes into the layer on top, which stays. Switching the lamp off always sticks.",
+              "base_keep_layers_entities": "Their change becomes the base and the layers stay; the lamp shows their change until `layers.sync`.",
+              "reassert_entities": "For devices that switch themselves back on, like some smart plugs: a change that comes from the device itself is undone. Changes from the app or automations still take it back. Never for anything with a wall switch."
+            }
+          }
+        }
+      },
+      "climate": {
+        "title": "Thermostats",
+        "description": "What Layers does with a change it didn't make to a thermostat: the dial, the vendor's app, voice or another automation.",
+        "data": {
+          "climate_manual_priority": "Priority of a person's change",
+          "climate_manual_timeout": "A person's change lasts (minutes)",
+          "climate_report_window": "Report-back window (seconds)"
         },
         "data_description": {
           "climate_manual_priority": "A change Layers did not make to a thermostat becomes the `manual` layer at this priority. Layers below it (holiday, away, night) stay underneath; soft layers at or above it are taken back; sticky and locked layers above it (an open window) keep showing, and the change comes back when they are cleared.",
@@ -43,10 +106,12 @@
       }
     },
     "error": {
-      "not_a_lamp": "These are groups or have no state and cannot be managed: {entities}",
-      "holds_layers": "Clear the layers on these lamps before removing them: {entities}",
-      "not_enrolled": "These lamps are not in the managed list: {entities}",
-      "both_policies": "A lamp can only have one policy: {entities}"
+      "no_state": "Not found, so they can't be managed: {entities}",
+      "empty_group": "These groups don't say which lamps they hold, so Layers can't take them apart: {entities}. Pick the lamps themselves.",
+      "nothing_chosen": "Choose at least one area, floor, label or lamp. An area or floor with no lights brings nothing.",
+      "holds_layers": "These lamps hold a layer, so they can't leave yet: {entities}. Clear their layers first, or keep them in the choice.",
+      "not_enrolled": "These lamps are not managed: {entities}",
+      "both_policies": "A lamp can only be in one list: {entities}"
     }
   },
   "selector": {

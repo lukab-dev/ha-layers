@@ -45,9 +45,31 @@ can go stale.
    (type *Integration*) and install **Layers**. Or copy `custom_components/layers` into
    your `config/custom_components/` folder.
 2. Restart Home Assistant.
-3. Go to **Settings → Devices & services → Add integration → Layers** and pick the lights
-   it should manage. Switches (smart plugs, relays) work too, as on/off lights, and so
+3. Go to **Settings → Devices & services → Add integration → Layers** and choose what it
+   manages: whole areas or floors, a label, or single lights. Before saving, it shows
+   what that comes to. Switches (smart plugs, relays) work too, as on/off lights, and so
    do thermostats (`climate` entities, see [Thermostats](#thermostats)).
+
+### Choosing the lamps
+
+| You choose | Layers manages |
+|---|---|
+| An area or a floor | its lights. Not its switches: a switch in a room is as likely to be a fridge as a lamp |
+| A label | every light, switch and thermostat that has it, or whose device has it. A label on an area brings that area's lights |
+| A light or a switch | that one |
+| A group (a light group, a Hue room, a Zigbee group) | its members, each on its own, so Layers can tell which one someone changed. A group whose entity doesn't list its members can't be taken apart: pick the lamps instead |
+
+Hidden and disabled entities never come with an area, a floor or a label. A group that
+comes with one is left out, and the check page says so.
+
+**A lamp you add to an area later doesn't join by itself.** The options say how many are
+waiting; open **Configure → Lamps** and save to add them. That way nothing is managed
+behind your back, and a lamp moved out of an area can't strand the layers it holds
+(Layers refuses to let a lamp go while it holds one).
+
+**Configure** has up to three pages: **Lamps**, **When someone changes a lamp by hand**
+(see [below](#when-someone-changes-a-light-by-hand)), and **Thermostats** once one is
+managed. Its first page says how many lamps Layers manages and whether **Apply** is on.
 
 Needs Home Assistant 2026.7 or newer.
 
@@ -208,8 +230,8 @@ layers on that light are removed, on that light only. The automation can't put t
 layer back on that light until it has cleared it. So when the film ends, the lamp you
 turned on mid-film stays exactly as you set it.
 
-You can choose a different behaviour in the integration's options, for all lights or
-per light:
+You can choose a different behaviour under **Configure → When someone changes a lamp by
+hand**, for all lights or per light:
 
 | Option | When someone changes the light |
 |---|---|
@@ -509,8 +531,9 @@ started, and never while **Apply** is off. A light nobody layers is never comman
 - `set`, `clear` and `sync` can return a result per light: `queued`, `unchanged`,
   `in_sync`, `pending`, `shadow`, `skipped_tombstoned` (someone took the light back),
   `skipped_absent` or `skipped_not_enrolled`.
-- Light groups in a target are expanded to their members. In the settings, pick
-  individual lights, not groups.
+- Light groups in a target are expanded to their members, and so are groups picked in
+  the settings (see [Choosing the lamps](#choosing-the-lamps)): a group is never managed
+  as one lamp.
 - Colours are sent exactly as you write them: `xy_color` stays xy, because some lamps
   wash out hs or rgb colours.
 - The idea comes from building automation, where BACnet has used priority arrays since

@@ -18,8 +18,13 @@ STORAGE_KEY: Final = "layers.state"
 STORAGE_VERSION: Final = 1
 STORAGE_MINOR_VERSION: Final = 1
 
-# Config entry options
+# Config entry options. `entities` is what the engine manages; the Lamps page keeps what
+# it was worked out from (membership.py): picked by hand, and areas, floors, labels.
 CONF_ENTITIES: Final = "entities"
+CONF_PICKED: Final = "picked"
+CONF_AREAS: Final = "areas"
+CONF_FLOORS: Final = "floors"
+CONF_LABELS: Final = "labels"
 CONF_DEFAULT_POLICY: Final = "default_policy"
 CONF_EDIT_ACTIVE: Final = "edit_active_entities"
 CONF_BASE_KEEP: Final = "base_keep_layers_entities"

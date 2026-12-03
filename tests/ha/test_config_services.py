@@ -26,7 +26,7 @@ import voluptuous as vol
 
 from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
 from homeassistant.core import Context, HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import entity_registry as er
@@ -41,10 +41,14 @@ from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 
 from custom_components.layers import render as render_module
 from custom_components.layers.const import (
+    CONF_AREAS,
     CONF_BASE_KEEP,
     CONF_DEFAULT_POLICY,
     CONF_EDIT_ACTIVE,
     CONF_ENTITIES,
+    CONF_FLOORS,
+    CONF_LABELS,
+    CONF_PICKED,
     CONF_REASSERT,
     DOMAIN,
     STALE_UNAVAILABLE_S,
@@ -132,24 +136,48 @@ def state_of(hass: HomeAssistant, entity_id: str) -> tuple[str, int | None]:
     return st.state, st.attributes.get("brightness")
 
 
-async def user_flow(hass: HomeAssistant, entities: list[str], policy: str = "take_back"):
+async def user_flow(hass: HomeAssistant, entities: list[str], policy: str = "take_back",
+                    **choice: list[str]):
+    """Setup: the Lamps page, then the check page if the choice was accepted."""
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "user"
-    return await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_ENTITIES: entities, CONF_DEFAULT_POLICY: policy}
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_PICKED: entities, CONF_DEFAULT_POLICY: policy, **choice}
     )
+    if result["type"] is FlowResultType.FORM and result["step_id"] == "confirm":
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    return result
 
 
-async def options_flow(hass: HomeAssistant, entry, entities: list[str], *, policy: str = "take_back",
-                       edit: list[str] | None = None, keep: list[str] | None = None):
+async def options_menu(hass: HomeAssistant, entry, page: str):
     result = await hass.config_entries.options.async_init(entry.entry_id)
-    assert result["type"] is FlowResultType.FORM
+    assert result["type"] is FlowResultType.MENU
     assert result["step_id"] == "init"
+    return await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": page})
+
+
+async def options_lamps(hass: HomeAssistant, entry, entities: list[str], **choice: list[str]):
+    """Options -> Lamps, then its check page if the choice was accepted."""
+    result = await options_menu(hass, entry, "lamps")
+    assert result["step_id"] == "lamps"
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_PICKED: entities, **choice}
+    )
+    if result["type"] is FlowResultType.FORM and result["step_id"] == "lamps_confirm":
+        result = await hass.config_entries.options.async_configure(result["flow_id"], {})
+    return result
+
+
+async def options_manual(hass: HomeAssistant, entry, *, policy: str = "take_back",
+                         edit: list[str] | None = None, keep: list[str] | None = None,
+                         reassert: list[str] | None = None):
+    result = await options_menu(hass, entry, "manual")
+    assert result["step_id"] == "manual"
     return await hass.config_entries.options.async_configure(
         result["flow_id"],
-        {CONF_ENTITIES: entities, CONF_DEFAULT_POLICY: policy,
-         CONF_EDIT_ACTIVE: edit or [], CONF_BASE_KEEP: keep or []},
+        {CONF_DEFAULT_POLICY: policy, "exceptions": {
+            CONF_EDIT_ACTIVE: edit or [], CONF_BASE_KEEP: keep or [], CONF_REASSERT: reassert or []}},
     )
 
 
@@ -165,6 +193,10 @@ async def test_config_flow_creates_an_observe_only_entry(
     assert result["data"] == {}
     assert result["options"] == {
         CONF_ENTITIES: [A, B],
+        CONF_AREAS: [],
+        CONF_FLOORS: [],
+        CONF_LABELS: [],
+        CONF_PICKED: [A, B],
         CONF_DEFAULT_POLICY: "edit_active",
         CONF_EDIT_ACTIVE: [],
         CONF_BASE_KEEP: [],
@@ -180,6 +212,22 @@ async def test_config_flow_creates_an_observe_only_entry(
     assert engine.apply is False
     assert hass.states.get(SWITCH).state == "off"
     assert hass.states.get(STATUS).state == "shadow"
+
+
+async def test_config_flow_shows_what_it_comes_to_before_saving(
+    hass: HomeAssistant, lights: dict[str, FakeLamp]
+) -> None:
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_PICKED: [GROUP, C], CONF_DEFAULT_POLICY: "take_back"}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "confirm"
+    assert hass.config_entries.async_entries(DOMAIN) == []    # nothing saved yet
+    page = result["description_placeholders"]
+    assert page["total"] == "3 lamp(s) and switch(es)"
+    assert "**Starts managing (3):**" in page["changes"]
+    assert f"`{GROUP}`): 2 member(s)" in page["changes"]
 
 
 async def test_config_flow_accepts_a_lamp_that_is_away(
@@ -202,30 +250,54 @@ async def test_config_flow_is_single_instance(hass: HomeAssistant, lights: dict[
 
 
 @pytest.mark.parametrize(
-    "bad",
-    [GROUP, ROOM, ZONE, BUNDLE, GHOST],
-    ids=["ha_light_group", "vendor_room_with_members", "is_hue_group_only", "group_entities", "no_state"],
+    ("group", "members"),
+    [(GROUP, {A, B}), (ROOM, {A, C}), (BUNDLE, {B})],
+    ids=["ha_light_group", "vendor_room_with_members", "group_entities"],
 )
-async def test_config_flow_rejects_what_is_not_a_single_lamp(
-    hass: HomeAssistant, lights: dict[str, FakeLamp], bad: str
+async def test_config_flow_takes_a_group_apart(
+    hass: HomeAssistant, lights: dict[str, FakeLamp], group: str, members: set[str]
+) -> None:
+    """A group picked by hand is never enrolled itself: its members are (SPEC 7.8)."""
+    result = await user_flow(hass, [group])
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["options"][CONF_ENTITIES] == sorted(members)
+    assert result["options"][CONF_PICKED] == [group]
+    await hass.async_block_till_done()
+
+
+@pytest.mark.parametrize(
+    ("bad", "error"),
+    [(ZONE, "empty_group"), (GHOST, "no_state")],
+    ids=["group_without_members", "no_state"],
+)
+async def test_config_flow_rejects_what_it_cannot_take_apart(
+    hass: HomeAssistant, lights: dict[str, FakeLamp], bad: str, error: str
 ) -> None:
     result = await user_flow(hass, [A, bad])
     assert result["type"] is FlowResultType.FORM
-    assert result["errors"] == {CONF_ENTITIES: "not_a_lamp"}
+    assert result["errors"] == {CONF_PICKED: error}
     assert result["description_placeholders"]["entities"] == bad
     assert hass.config_entries.async_entries(DOMAIN) == []
     # The same flow goes through once the offender is taken out.
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_ENTITIES: [A], CONF_DEFAULT_POLICY: "take_back"}
+        result["flow_id"], {CONF_PICKED: [A], CONF_DEFAULT_POLICY: "take_back"}
     )
+    assert result["step_id"] == "confirm"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
 
 
 async def test_config_flow_names_every_offender(hass: HomeAssistant, lights: dict[str, FakeLamp]) -> None:
-    result = await user_flow(hass, [GROUP, A, GHOST])
-    assert result["errors"] == {CONF_ENTITIES: "not_a_lamp"}
-    assert set(result["description_placeholders"]["entities"].split(", ")) == {GROUP, GHOST}
+    result = await user_flow(hass, [GHOST, A, "light.ghost_2"])
+    assert result["errors"] == {CONF_PICKED: "no_state"}
+    assert result["description_placeholders"]["entities"] == f"{GHOST}, light.ghost_2"
+
+
+async def test_config_flow_needs_something_chosen(hass: HomeAssistant, lights: dict[str, FakeLamp]) -> None:
+    result = await user_flow(hass, [])
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "nothing_chosen"}
 
 
 # =========================================================================== options flow
@@ -233,23 +305,28 @@ async def test_config_flow_names_every_offender(hass: HomeAssistant, lights: dic
 
 async def test_options_saving_reloads_the_entry(hass: HomeAssistant, lights: dict[str, FakeLamp]) -> None:
     entry, old = await start(hass, [A])
-    result = await options_flow(hass, entry, [A, B], policy="base_keep_layers", edit=[B])
+    result = await options_lamps(hass, entry, [A, B])
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    middle = entry.runtime_data.engine
+    assert middle is not old, "saving the options must reload the entry"
+    result = await options_manual(hass, entry, policy="base_keep_layers", edit=[B])
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert entry.options == {
         CONF_ENTITIES: [A, B],
+        CONF_AREAS: [],
+        CONF_FLOORS: [],
+        CONF_LABELS: [],
+        CONF_PICKED: [A, B],
         CONF_DEFAULT_POLICY: "base_keep_layers",
         CONF_EDIT_ACTIVE: [B],
         CONF_BASE_KEEP: [],
         CONF_REASSERT: [],
-        # Climate defaults, saved with every options flow.
-        "climate_manual_priority": 80,
-        "climate_manual_timeout": 180,
-        "climate_report_window": 30,
     }
     assert entry.state is ConfigEntryState.LOADED
     engine = entry.runtime_data.engine
-    assert engine is not old, "saving the options must reload the entry"
+    assert engine is not middle
     assert engine.enrolled == {A, B}
     assert set(engine.records) == {A, B}
     assert engine.policy_for(A) == "base_keep_layers"
@@ -264,9 +341,9 @@ async def test_options_refuse_to_unenroll_a_lamp_holding_a_layer(
     await layers(hass, "set", {"entity_id": A, "layer": "hold", "priority": 40, "state": "off"})
     await settle(hass)
 
-    result = await options_flow(hass, entry, [B])
+    result = await options_lamps(hass, entry, [B])
     assert result["type"] is FlowResultType.FORM
-    assert result["errors"] == {CONF_ENTITIES: "holds_layers"}
+    assert result["errors"] == {"base": "holds_layers"}
     assert result["description_placeholders"]["entities"] == A
     assert entry.options[CONF_ENTITIES] == [A, B]
     assert entry.runtime_data.engine is engine   # nothing saved, nothing reloaded
@@ -275,51 +352,67 @@ async def test_options_refuse_to_unenroll_a_lamp_holding_a_layer(
     # Un-enrolling a lamp without layers is fine, and so is A once its layer is cleared.
     await layers(hass, "clear", {"layer": "hold"})
     await settle(hass)
-    result = await options_flow(hass, entry, [B])
+    result = await options_lamps(hass, entry, [B])
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert entry.runtime_data.engine.enrolled == {B}
 
 
-@pytest.mark.parametrize(("field", "kwargs"), [
-    (CONF_EDIT_ACTIVE, {"edit": [C]}),
-    (CONF_BASE_KEEP, {"keep": [C]}),
-])
+@pytest.mark.parametrize("kwargs", [{"edit": [C]}, {"keep": [C]}, {"reassert": [C]}])
 async def test_options_policy_lists_must_hold_enrolled_lamps(
-    hass: HomeAssistant, lights: dict[str, FakeLamp], field: str, kwargs: dict[str, list[str]]
+    hass: HomeAssistant, lights: dict[str, FakeLamp], kwargs: dict[str, list[str]]
 ) -> None:
+    """The lists only offer managed lamps, and the page refuses any other."""
     entry, engine = await start(hass, [A, B])
-    result = await options_flow(hass, entry, [A, B], **kwargs)
-    assert result["type"] is FlowResultType.FORM
-    assert result["errors"] == {field: "not_enrolled"}
-    assert result["description_placeholders"]["entities"] == C
+    with pytest.raises(InvalidData):
+        await options_manual(hass, entry, **kwargs)
     assert entry.runtime_data.engine is engine
 
 
-async def test_options_a_lamp_that_leaves_the_list_must_leave_the_policy_lists(
+async def test_options_a_lamp_that_leaves_takes_its_own_policy_with_it(
     hass: HomeAssistant, lights: dict[str, FakeLamp]
 ) -> None:
     entry, _ = await start(hass, [A, B], edit_active=[B])
-    result = await options_flow(hass, entry, [A], edit=[B])
-    assert result["errors"] == {CONF_EDIT_ACTIVE: "not_enrolled"}
+    result = await options_menu(hass, entry, "lamps")
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {CONF_PICKED: [A]})
+    assert result["step_id"] == "lamps_confirm"
+    changes = result["description_placeholders"]["changes"]
+    assert "**Stops managing (1):**" in changes
+    assert "Their own setting for manual changes goes with them" in changes
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options[CONF_ENTITIES] == [A]
+    assert entry.options[CONF_EDIT_ACTIVE] == []
 
 
 async def test_options_a_lamp_cannot_have_both_policies(
     hass: HomeAssistant, lights: dict[str, FakeLamp]
 ) -> None:
     entry, engine = await start(hass, [A, B])
-    result = await options_flow(hass, entry, [A, B], edit=[A], keep=[A, B])
+    result = await options_manual(hass, entry, edit=[A], keep=[A, B])
     assert result["type"] is FlowResultType.FORM
-    assert result["errors"] == {CONF_BASE_KEEP: "both_policies"}
+    assert result["errors"] == {"base": "both_policies"}
     assert result["description_placeholders"]["entities"] == A
     assert entry.runtime_data.engine is engine
 
 
-async def test_options_reject_groups_too(hass: HomeAssistant, lights: dict[str, FakeLamp]) -> None:
+async def test_options_take_a_group_apart_too(hass: HomeAssistant, lights: dict[str, FakeLamp]) -> None:
+    entry, _ = await start(hass, [A])
+    result = await options_lamps(hass, entry, [A, ROOM])
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.runtime_data.engine.enrolled == {A, C}
+    assert entry.options[CONF_PICKED] == [A, ROOM]
+
+
+async def test_options_reject_a_group_without_members(
+    hass: HomeAssistant, lights: dict[str, FakeLamp]
+) -> None:
     entry, engine = await start(hass, [A])
-    result = await options_flow(hass, entry, [A, ROOM])
-    assert result["errors"] == {CONF_ENTITIES: "not_a_lamp"}
-    assert result["description_placeholders"]["entities"] == ROOM
+    result = await options_lamps(hass, entry, [A, ZONE])
+    assert result["errors"] == {CONF_PICKED: "empty_group"}
+    assert result["description_placeholders"]["entities"] == ZONE
     assert entry.runtime_data.engine is engine
 
 

@@ -15,7 +15,7 @@ from freezegun.api import TickingDateTimeFactory
 from homeassistant.core import Context, HomeAssistant
 from pytest_homeassistant_custom_component.common import MockUser
 
-from custom_components.layers.config_flow import not_a_lamp
+from custom_components.layers.membership import is_group
 from custom_components.layers.const import DOMAIN
 
 from .conftest import FakeLamp, FakeSwitch, settle, setup_layers
@@ -185,7 +185,8 @@ async def test_a_light_call_does_not_reach_a_switch_and_vice_versa(
 
 async def test_a_switch_group_cannot_be_enrolled(hass: HomeAssistant, switches: dict[str, FakeSwitch]) -> None:
     hass.states.async_set("switch.all_relays", "on", {"entity_id": ["switch.relay", "switch.plug"]})
-    assert not_a_lamp(hass, ["switch.relay", "switch.all_relays"]) == ["switch.all_relays"]
+    assert not is_group(hass, "switch.relay")
+    assert is_group(hass, "switch.all_relays")
 
 
 async def test_get_describes_a_switch(hass: HomeAssistant, switches: dict[str, FakeSwitch]) -> None:
