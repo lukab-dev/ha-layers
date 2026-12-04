@@ -5,7 +5,19 @@ If you want something on this list, or something that isn't, open an issue.
 
 ## Known issues
 
-None right now.
+- **Several renames in quick succession can lose a light.** Layers follows a renamed light,
+  but each rename reloads it, and a rename that arrives during that reload is missed.
+  Swapping two lights' ids through a temporary one (three renames within a second or so)
+  can drop one light from **Configure → Lamps** and list another twice. Rename one at a
+  time and give each a few seconds; afterwards, check **Configure → Lamps** and pick the
+  light again if it is missing.
+- **A light switched on within seconds of a layer being cleared on it** can miss the
+  values of a follow layer underneath and keep its own last colour for a while (about a
+  minute in the case seen).
+- **Setting a layer again after a person took the light back** doesn't re-apply it
+  ([#1](https://github.com/lukab-dev/ha-layers/issues/1)). That is the take-back rule
+  doing what it says, but it surprises. To re-apply on purpose, clear the layer and set
+  it again. Whether `layers.set` should get an option for this is open.
 
 ## Next
 
