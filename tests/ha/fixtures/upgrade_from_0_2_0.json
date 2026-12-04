@@ -1,0 +1,835 @@
+{
+ "entry_version": [
+  1,
+  1
+ ],
+ "get": {
+  "apply": true,
+  "entities": {
+   "light.lamp_a": {
+    "active": "media",
+    "available": true,
+    "base": {
+     "brightness": 102,
+     "color": {
+      "color_temp_kelvin": 2700
+     },
+     "state": "on"
+    },
+    "diverged": null,
+    "effective": {
+     "brightness": 40,
+     "color": {
+      "color_temp_kelvin": 2700
+     },
+     "state": "on"
+    },
+    "last_external": null,
+    "layers": [
+     {
+      "command": {
+       "brightness": 150,
+       "color": {
+        "color_temp_kelvin": 3000
+       },
+       "state": null
+      },
+      "expires_at": null,
+      "id": "ambient",
+      "manual": [],
+      "manual_timeout": 1800.0,
+      "manual_until": null,
+      "mode": "follow",
+      "on_expire": "safe",
+      "owner": null,
+      "priority": 10,
+      "requested": {
+       "state": null
+      },
+      "requested_mode": null,
+      "resume_after_manual": false,
+      "seq": 2,
+      "set_at": "2026-12-04T20:52:45.351971+00:00",
+      "source": "sensor.circadian",
+      "transition": null
+     },
+     {
+      "command": {
+       "brightness": 153,
+       "color": {
+        "color_temp_kelvin": 2700
+       },
+       "state": "on"
+      },
+      "expires_at": "2026-12-05T02:52:45.133236+00:00",
+      "id": "evening",
+      "manual": [],
+      "manual_timeout": null,
+      "manual_until": null,
+      "mode": "set",
+      "on_expire": "safe",
+      "owner": "automation.evening",
+      "priority": 30,
+      "requested": {
+       "brightness": 153,
+       "color": {
+        "color_temp_kelvin": 2700
+       },
+       "state": "on"
+      },
+      "requested_mode": null,
+      "resume_after_manual": false,
+      "seq": 1,
+      "set_at": "2026-12-04T20:52:45.133277+00:00",
+      "source": null,
+      "transition": null
+     },
+     {
+      "command": {
+       "brightness": 40,
+       "state": "on"
+      },
+      "expires_at": "2026-12-04T23:52:45.561686+00:00",
+      "id": "media",
+      "manual": [],
+      "manual_timeout": null,
+      "manual_until": null,
+      "mode": "set",
+      "on_expire": "safe",
+      "owner": null,
+      "priority": 50,
+      "requested": {
+       "brightness": 40,
+       "state": "on"
+      },
+      "requested_mode": null,
+      "resume_after_manual": true,
+      "seq": 3,
+      "set_at": "2026-12-04T20:52:45.562845+00:00",
+      "source": null,
+      "transition": null
+     }
+    ],
+    "observed": {
+     "at": 1796417565.567535,
+     "brightness": 40,
+     "color_mode": "color_temp",
+     "hs": [
+      28.395,
+      65.723
+     ],
+     "kelvin": 2700,
+     "state": "on",
+     "xy": [
+      0.525,
+      0.388
+     ]
+    },
+    "pending": false,
+    "policy": "take_back",
+    "rendering": false,
+    "tombstones": [],
+    "untrusted": false
+   },
+   "light.lamp_b": {
+    "active": "media",
+    "available": true,
+    "base": {
+     "brightness": 200,
+     "state": "on"
+    },
+    "diverged": null,
+    "effective": {
+     "brightness": 90,
+     "state": "on"
+    },
+    "last_external": {
+     "at": "2026-12-04T20:52:46.670899+00:00",
+     "dropped": [],
+     "policy": "edit_active",
+     "source": "automation"
+    },
+    "layers": [
+     {
+      "command": {
+       "brightness": 90,
+       "state": "on"
+      },
+      "expires_at": "2026-12-04T23:52:45.561686+00:00",
+      "id": "media",
+      "manual": [],
+      "manual_timeout": null,
+      "manual_until": null,
+      "mode": "set",
+      "on_expire": "safe",
+      "owner": null,
+      "priority": 50,
+      "requested": {
+       "brightness": 40,
+       "state": "on"
+      },
+      "requested_mode": null,
+      "resume_after_manual": true,
+      "seq": 4,
+      "set_at": "2026-12-04T20:52:45.562845+00:00",
+      "source": null,
+      "transition": null
+     }
+    ],
+    "observed": {
+     "at": 1796417566.670899,
+     "brightness": 90,
+     "color_mode": "brightness",
+     "hs": null,
+     "kelvin": null,
+     "state": "on",
+     "xy": null
+    },
+    "pending": false,
+    "policy": "edit_active",
+    "rendering": false,
+    "tombstones": [],
+    "untrusted": false
+   },
+   "light.lamp_c": {
+    "active": "night",
+    "available": true,
+    "base": {
+     "state": "off"
+    },
+    "diverged": null,
+    "effective": {
+     "brightness": 13,
+     "color": {
+      "xy_color": [
+       0.5,
+       0.41
+      ]
+     },
+     "state": "on"
+    },
+    "last_external": null,
+    "layers": [
+     {
+      "command": {
+       "brightness": 13,
+       "color": {
+        "xy_color": [
+         0.5,
+         0.41
+        ]
+       },
+       "state": "on"
+      },
+      "expires_at": null,
+      "id": "night",
+      "manual": [],
+      "manual_timeout": null,
+      "manual_until": null,
+      "mode": "set",
+      "on_expire": "safe",
+      "owner": null,
+      "priority": 70,
+      "requested": {
+       "brightness": 13,
+       "color": {
+        "xy_color": [
+         0.5,
+         0.41
+        ]
+       },
+       "state": "on"
+      },
+      "requested_mode": null,
+      "resume_after_manual": false,
+      "seq": 5,
+      "set_at": "2026-12-04T20:52:45.789177+00:00",
+      "source": null,
+      "transition": null
+     }
+    ],
+    "observed": {
+     "at": 1796417565.792674,
+     "brightness": 13,
+     "color_mode": "xy",
+     "hs": [
+      35.122,
+      64.314
+     ],
+     "kelvin": null,
+     "state": "on",
+     "xy": [
+      0.5,
+      0.41
+     ]
+    },
+    "pending": false,
+    "policy": "reassert",
+    "rendering": false,
+    "tombstones": [],
+    "untrusted": false
+   },
+   "light.lamp_d": {
+    "active": "base",
+    "available": true,
+    "base": {
+     "state": "off"
+    },
+    "diverged": null,
+    "effective": {
+     "state": "off"
+    },
+    "last_external": null,
+    "layers": [],
+    "observed": {
+     "at": 1796417565.126907,
+     "brightness": null,
+     "color_mode": null,
+     "hs": null,
+     "kelvin": null,
+     "state": "off",
+     "xy": null
+    },
+    "pending": false,
+    "policy": "base_keep_layers",
+    "rendering": false,
+    "tombstones": [],
+    "untrusted": false
+   },
+   "switch.plug": {
+    "active": "xmas",
+    "available": true,
+    "base": {
+     "state": "off"
+    },
+    "diverged": null,
+    "effective": {
+     "state": "on"
+    },
+    "last_external": null,
+    "layers": [
+     {
+      "command": {
+       "state": "on"
+      },
+      "expires_at": null,
+      "id": "xmas",
+      "manual": [],
+      "manual_timeout": null,
+      "manual_until": null,
+      "mode": "set",
+      "on_expire": "safe",
+      "owner": null,
+      "priority": 20,
+      "requested": {
+       "state": "on"
+      },
+      "requested_mode": null,
+      "resume_after_manual": false,
+      "seq": 7,
+      "set_at": "2026-12-04T20:52:46.440588+00:00",
+      "source": null,
+      "transition": null
+     }
+    ],
+    "observed": {
+     "at": 1796417566.444067,
+     "brightness": null,
+     "color_mode": null,
+     "hs": null,
+     "kelvin": null,
+     "state": "on",
+     "xy": null
+    },
+    "pending": false,
+    "policy": "take_back",
+    "rendering": false,
+    "tombstones": [],
+    "untrusted": false
+   },
+   "switch.relay": {
+    "active": "away",
+    "available": true,
+    "base": {
+     "state": "on"
+    },
+    "diverged": null,
+    "effective": {
+     "state": "off"
+    },
+    "last_external": null,
+    "layers": [
+     {
+      "command": {
+       "state": "off"
+      },
+      "expires_at": null,
+      "id": "away",
+      "manual": [],
+      "manual_timeout": null,
+      "manual_until": null,
+      "mode": "set",
+      "on_expire": "safe",
+      "owner": null,
+      "priority": 80,
+      "requested": {
+       "state": "off"
+      },
+      "requested_mode": null,
+      "resume_after_manual": false,
+      "seq": 6,
+      "set_at": "2026-12-04T20:52:46.221230+00:00",
+      "source": null,
+      "transition": null
+     }
+    ],
+    "observed": {
+     "at": 1796417566.222463,
+     "brightness": null,
+     "color_mode": null,
+     "hs": null,
+     "kelvin": null,
+     "state": "off",
+     "xy": null
+    },
+    "pending": false,
+    "policy": "take_back",
+    "rendering": false,
+    "tombstones": [],
+    "untrusted": false
+   }
+  }
+ },
+ "options": {
+  "base_keep_layers_entities": [
+   "light.lamp_d"
+  ],
+  "default_policy": "take_back",
+  "edit_active_entities": [
+   "light.lamp_b"
+  ],
+  "entities": [
+   "light.lamp_a",
+   "light.lamp_b",
+   "light.lamp_c",
+   "light.lamp_d",
+   "switch.relay",
+   "switch.plug"
+  ],
+  "reassert_entities": [
+   "light.lamp_c"
+  ]
+ },
+ "store": {
+  "data": {
+   "apply": true,
+   "entities": {
+    "light.lamp_a": {
+     "available": true,
+     "base": {
+      "brightness": 102,
+      "color": {
+       "color_temp_kelvin": 2700
+      },
+      "state": "on"
+     },
+     "base_at": 1796417565.132953,
+     "base_source": "startup",
+     "diverged": null,
+     "last_command": {
+      "at": 1796417565.565842,
+      "from_state": "on",
+      "ours": true,
+      "source": "ours",
+      "target": {
+       "brightness": 40,
+       "color": {
+        "color_temp_kelvin": 2700
+       },
+       "state": "on"
+      }
+     },
+     "last_external": null,
+     "last_layers_change": 1796417565.562845,
+     "layers": {
+      "ambient": {
+       "command": {
+        "brightness": 150,
+        "color": {
+         "color_temp_kelvin": 3000
+        },
+        "state": null
+       },
+       "expires_at": null,
+       "id": "ambient",
+       "manual": [],
+       "manual_timeout": 1800.0,
+       "manual_until": null,
+       "mode": "follow",
+       "on_expire": "safe",
+       "owner": null,
+       "priority": 10,
+       "requested": {
+        "state": null
+       },
+       "requested_mode": null,
+       "resume_after_manual": false,
+       "seq": 2,
+       "set_at": 1796417565.351971,
+       "source": "sensor.circadian",
+       "transition": null
+      },
+      "evening": {
+       "command": {
+        "brightness": 153,
+        "color": {
+         "color_temp_kelvin": 2700
+        },
+        "state": "on"
+       },
+       "expires_at": 1796439165.133236,
+       "id": "evening",
+       "manual": [],
+       "manual_timeout": null,
+       "manual_until": null,
+       "mode": "set",
+       "on_expire": "safe",
+       "owner": "automation.evening",
+       "priority": 30,
+       "requested": {
+        "brightness": 153,
+        "color": {
+         "color_temp_kelvin": 2700
+        },
+        "state": "on"
+       },
+       "requested_mode": null,
+       "resume_after_manual": false,
+       "seq": 1,
+       "set_at": 1796417565.133277,
+       "source": null,
+       "transition": null
+      },
+      "media": {
+       "command": {
+        "brightness": 40,
+        "state": "on"
+       },
+       "expires_at": 1796428365.561686,
+       "id": "media",
+       "manual": [],
+       "manual_timeout": null,
+       "manual_until": null,
+       "mode": "set",
+       "on_expire": "safe",
+       "owner": null,
+       "priority": 50,
+       "requested": {
+        "brightness": 40,
+        "state": "on"
+       },
+       "requested_mode": null,
+       "resume_after_manual": true,
+       "seq": 3,
+       "set_at": 1796417565.562845,
+       "source": null,
+       "transition": null
+      }
+     },
+     "observed": {
+      "at": 1796417565.567535,
+      "brightness": 40,
+      "color_mode": "color_temp",
+      "hs": [
+       28.395,
+       65.723
+      ],
+      "kelvin": 2700,
+      "state": "on",
+      "xy": [
+       0.525,
+       0.388
+      ]
+     },
+     "owed": null,
+     "p_at_drop": null,
+     "tombstones": {}
+    },
+    "light.lamp_b": {
+     "available": true,
+     "base": {
+      "brightness": 200,
+      "state": "on"
+     },
+     "base_at": 1796417565.132953,
+     "base_source": "startup",
+     "diverged": null,
+     "last_command": {
+      "at": 1796417566.669107,
+      "from_state": "on",
+      "ours": false,
+      "source": "automation",
+      "target": {
+       "brightness": 90,
+       "state": "on"
+      }
+     },
+     "last_external": {
+      "at": 1796417566.670899,
+      "dropped": [],
+      "edited": "media",
+      "groups": [
+       "brightness",
+       "state"
+      ],
+      "policy": "edit_active",
+      "source": "automation",
+      "user_id": null
+     },
+     "last_layers_change": 1796417565.562845,
+     "layers": {
+      "media": {
+       "command": {
+        "brightness": 90,
+        "state": "on"
+       },
+       "expires_at": 1796428365.561686,
+       "id": "media",
+       "manual": [],
+       "manual_timeout": null,
+       "manual_until": null,
+       "mode": "set",
+       "on_expire": "safe",
+       "owner": null,
+       "priority": 50,
+       "requested": {
+        "brightness": 40,
+        "state": "on"
+       },
+       "requested_mode": null,
+       "resume_after_manual": true,
+       "seq": 4,
+       "set_at": 1796417565.562845,
+       "source": null,
+       "transition": null
+      }
+     },
+     "observed": {
+      "at": 1796417566.670899,
+      "brightness": 90,
+      "color_mode": "brightness",
+      "hs": null,
+      "kelvin": null,
+      "state": "on",
+      "xy": null
+     },
+     "owed": null,
+     "p_at_drop": null,
+     "tombstones": {}
+    },
+    "light.lamp_c": {
+     "available": true,
+     "base": {
+      "state": "off"
+     },
+     "base_at": 1796417565.132953,
+     "base_source": "startup",
+     "diverged": null,
+     "last_command": {
+      "at": 1796417565.791199,
+      "from_state": "off",
+      "ours": true,
+      "source": "ours",
+      "target": {
+       "brightness": 13,
+       "color": {
+        "xy_color": [
+         0.5,
+         0.41
+        ]
+       },
+       "state": "on"
+      }
+     },
+     "last_external": null,
+     "last_layers_change": 1796417565.789177,
+     "layers": {
+      "night": {
+       "command": {
+        "brightness": 13,
+        "color": {
+         "xy_color": [
+          0.5,
+          0.41
+         ]
+        },
+        "state": "on"
+       },
+       "expires_at": null,
+       "id": "night",
+       "manual": [],
+       "manual_timeout": null,
+       "manual_until": null,
+       "mode": "set",
+       "on_expire": "safe",
+       "owner": null,
+       "priority": 70,
+       "requested": {
+        "brightness": 13,
+        "color": {
+         "xy_color": [
+          0.5,
+          0.41
+         ]
+        },
+        "state": "on"
+       },
+       "requested_mode": null,
+       "resume_after_manual": false,
+       "seq": 5,
+       "set_at": 1796417565.789177,
+       "source": null,
+       "transition": null
+      }
+     },
+     "observed": {
+      "at": 1796417565.792674,
+      "brightness": 13,
+      "color_mode": "xy",
+      "hs": [
+       35.122,
+       64.314
+      ],
+      "kelvin": null,
+      "state": "on",
+      "xy": [
+       0.5,
+       0.41
+      ]
+     },
+     "owed": null,
+     "p_at_drop": null,
+     "tombstones": {}
+    },
+    "switch.plug": {
+     "available": true,
+     "base": {
+      "state": "off"
+     },
+     "base_at": 1796417565.132953,
+     "base_source": "startup",
+     "diverged": null,
+     "last_command": {
+      "at": 1796417566.442313,
+      "from_state": "off",
+      "ours": true,
+      "source": "ours",
+      "target": {
+       "state": "on"
+      }
+     },
+     "last_external": null,
+     "last_layers_change": 1796417566.440588,
+     "layers": {
+      "xmas": {
+       "command": {
+        "state": "on"
+       },
+       "expires_at": null,
+       "id": "xmas",
+       "manual": [],
+       "manual_timeout": null,
+       "manual_until": null,
+       "mode": "set",
+       "on_expire": "safe",
+       "owner": null,
+       "priority": 20,
+       "requested": {
+        "state": "on"
+       },
+       "requested_mode": null,
+       "resume_after_manual": false,
+       "seq": 7,
+       "set_at": 1796417566.440588,
+       "source": null,
+       "transition": null
+      }
+     },
+     "observed": {
+      "at": 1796417566.444067,
+      "brightness": null,
+      "color_mode": null,
+      "hs": null,
+      "kelvin": null,
+      "state": "on",
+      "xy": null
+     },
+     "owed": null,
+     "p_at_drop": null,
+     "tombstones": {}
+    },
+    "switch.relay": {
+     "available": true,
+     "base": {
+      "state": "on"
+     },
+     "base_at": 1796417565.132953,
+     "base_source": "startup",
+     "diverged": null,
+     "last_command": {
+      "at": 1796417566.222002,
+      "from_state": "on",
+      "ours": true,
+      "source": "ours",
+      "target": {
+       "state": "off"
+      }
+     },
+     "last_external": null,
+     "last_layers_change": 1796417566.22123,
+     "layers": {
+      "away": {
+       "command": {
+        "state": "off"
+       },
+       "expires_at": null,
+       "id": "away",
+       "manual": [],
+       "manual_timeout": null,
+       "manual_until": null,
+       "mode": "set",
+       "on_expire": "safe",
+       "owner": null,
+       "priority": 80,
+       "requested": {
+        "state": "off"
+       },
+       "requested_mode": null,
+       "resume_after_manual": false,
+       "seq": 6,
+       "set_at": 1796417566.22123,
+       "source": null,
+       "transition": null
+      }
+     },
+     "observed": {
+      "at": 1796417566.222463,
+      "brightness": null,
+      "color_mode": null,
+      "hs": null,
+      "kelvin": null,
+      "state": "off",
+      "xy": null
+     },
+     "owed": null,
+     "p_at_drop": null,
+     "tombstones": {}
+    }
+   },
+   "seq": 7
+  },
+  "key": "layers.state",
+  "minor_version": 1,
+  "version": 1
+ }
+}
