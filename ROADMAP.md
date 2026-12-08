@@ -56,7 +56,7 @@ If you want something on this list, or something that isn't, open an issue.
 
 ## Thermostats: open questions
 
-Climate entities are managed since this pre-release. What is still open:
+Climate entities are managed since 0.4.0. What is still open:
 
 - **Two setpoints.** Thermostats in `heat_cool` with `target_temp_low`/`target_temp_high`
   only get their mode and preset; a range layer needs its own answer for `adjust`.
