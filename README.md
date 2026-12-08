@@ -215,8 +215,11 @@ pick them yourself; with levels Layers does. You can mix both. On a thermostat a
 never takes the manual priority (80 by default): a person at the dial beats every
 activity, and an alert goes above them.
 
-**The base** is what a light shows when it has no layers. You never set it directly: it
-is simply how people and your other automations leave the light.
+**The base** is what a light shows when no layer is on it: how people, scenes and your
+other automations last left it. Layers records it every time one of them changes the
+light, so when the last layer is cleared the light goes back to exactly that. To set it
+on purpose, run a scene through
+[`layers.set_base`](#buttons-that-go-through-layers-layersset_base).
 
 **Three kinds of layer:**
 - `set` (the default): decides on or off, plus any brightness or colour you give it.
@@ -259,7 +262,10 @@ treats that light as if the scene had set it.
 
 By default (**Take it back**), their change wins. It becomes the light's new base, and the
 layers on that light are removed, on that light only. The automation can't put the same
-layer back on that light until it has cleared it. So when the film ends, the lamp you
+layer back on that light until it has cleared it: `layers.set` answers
+`skipped_tombstoned` for that light. A `layers.clear` of the layer ends that, and the next
+`set` takes the light again. To switch between two layers, set the new one first and then
+clear the old one, so each light gets one command. So when the film ends, the lamp you
 turned on mid-film stays exactly as you set it.
 
 You can choose a different behaviour under **Configure → When someone changes a lamp by
@@ -269,7 +275,7 @@ hand**, for all lights or per light:
 |---|---|
 | **Take it back** (default) | Their change wins and the layers on that light are removed. |
 | **Edit the active layer** | Their change is written into the top layer, which stays. Switching the light off always sticks. |
-| **Keep the layers** | Their change becomes the base, the layers stay, and the light keeps showing their change until `layers.sync`. |
+| **Keep the layers** | Their change becomes the base and the light shows it, but the layers stay. Layers doesn't send them again by itself: the light keeps showing their change until a `layers.set` or `layers.clear` changes what it should show, or until `layers.sync`. Setting a layer again with the same values changes nothing, so nothing is sent. |
 | **Reassert** (its own list of lights) | For devices that switch themselves back on, like some smart plugs. A change that comes from the device itself is undone. Changes from the app or automations still win. Don't use it on lights with a wall switch. |
 
 **Follow layers are never removed by someone's change.** Only what the person changed
