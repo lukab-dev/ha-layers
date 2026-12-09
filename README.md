@@ -25,6 +25,12 @@ can go stale.
    ───────────── base      on, 60 %      ← how you left it
 ```
 
+**New here?** [Byte of Geek's video](https://www.youtube.com/watch?v=pA_-bRupWrQ) walks
+through the install and a first doorbell automation in 12 minutes. Thanks, Simon! It
+was made with 0.2, so a few things have moved on since (the RGB colour bug at 9:18 is
+fixed, and there's now a panel and thermostat support), but the way Layers works is
+still the same.
+
 ## What you get
 
 - **Automations stop fighting each other.** Higher priority wins; removing a layer
