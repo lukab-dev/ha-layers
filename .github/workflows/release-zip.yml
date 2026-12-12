@@ -1,0 +1,65 @@
+name: Release zip
+
+# HACS installs Layers from layers.zip attached to each release (zip_release in
+# hacs.json), and shows that file's download count in its store. Every release,
+# beta or stable, needs the zip: without it HACS cannot install that version.
+#
+# Run it by hand with a tag to attach the zip to a release made before this
+# workflow existed, or without a tag to build the zip as an artifact only.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to attach layers.zip to (e.g. v0.4.0). Empty: build only."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.ref }}
+
+      - name: Build layers.zip
+        # The integration's own folder is the zip's root: manifest.json at the top.
+        run: |
+          cd custom_components/layers
+          zip -r -X "$GITHUB_WORKSPACE/layers.zip" . -x '*__pycache__*' '*.pyc'
+
+      - name: Check the zip
+        run: |
+          unzip -l layers.zip
+          unzip -p layers.zip manifest.json > /tmp/manifest.json
+          python3 - <<'PY'
+          import json, os, sys
+          m = json.load(open("/tmp/manifest.json"))
+          assert m["domain"] == "layers", m["domain"]
+          tag = os.environ.get("TAG", "")
+          print("manifest version", m["version"], "tag", tag or "(none)")
+          if tag and m["version"] != tag.removeprefix("v"):
+              sys.exit(f"manifest.json says {m['version']}, the tag is {tag}")
+          PY
+
+      - name: Keep as a workflow artifact
+        if: env.TAG == ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: layers
+          path: layers.zip
+
+      - name: Attach to the release
+        if: env.TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$TAG" layers.zip --clobber

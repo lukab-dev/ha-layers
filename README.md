@@ -609,7 +609,9 @@ specification is [docs/SPEC.md](docs/SPEC.md).
 
 `main` is always the latest stable release. New work lands on `beta`, and pre-releases
 (`0.2.0b1`) are tagged there. A stable release merges `beta` into `main`; drop the
-"This is the `beta` branch" note from Install when it does.
+"This is the `beta` branch" note from Install when it does. Publishing a release runs
+`release-zip.yml`, which attaches `layers.zip`: HACS installs from that file, so a
+release without it cannot be installed.
 
 ## Licence
 
