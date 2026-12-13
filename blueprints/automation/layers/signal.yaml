@@ -1,0 +1,169 @@
+blueprint:
+  name: "Layers: show a colour while something needs attention"
+  description: >-
+    While an entity is in a state you choose (the washer is finished, a window is open,
+    the bins go out today), a Layers layer shows a colour on some lights. When the entity
+    leaves that state, the layer is cleared and every light falls back to whatever it
+    should show **now**: its current setting, or a layer another automation has put on it
+    meanwhile. Nothing is snapshotted or restored.
+
+
+    By default the signal is sticky: a scene or a wall button goes underneath it, and
+    changing the light itself dismisses it on that light. The lights must be enrolled in
+    the Layers integration.
+  domain: automation
+  source_url: https://github.com/lukab-dev/ha-layers/blob/main/blueprints/automation/layers/signal.yaml
+  homeassistant:
+    min_version: "2026.7.0"
+  input:
+    entity:
+      name: What to watch
+      selector:
+        entity: {}
+    state:
+      name: Show the signal while it is
+      description: The state exactly as Home Assistant shows it under Developer tools.
+      default: "on"
+      selector:
+        text: {}
+    lights:
+      name: Lights
+      selector:
+        entity:
+          domain: light
+          multiple: true
+    color:
+      name: Colour
+      default: [255, 120, 0]
+      selector:
+        color_rgb: {}
+    brightness:
+      name: Brightness
+      default: 100
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: "%"
+    strength:
+      name: When someone changes the lights
+      description: >-
+        Soft: their change removes the signal. Sticky: a scene or a wall button goes
+        underneath, changing the light itself dismisses it. Locked: it always comes back
+        (for alarms).
+      default: sticky
+      selector:
+        select:
+          options:
+            - {label: Soft, value: soft}
+            - {label: Sticky, value: sticky}
+            - {label: Locked, value: locked}
+    advanced:
+      name: Advanced
+      icon: mdi:tune
+      collapsed: true
+      input:
+        layer:
+          name: Layer id
+          description: >-
+            Lowercase letters, digits and _. Leave it empty to use this automation's own
+            id, which no other automation shares.
+          default: ""
+          selector:
+            text: {}
+        priority:
+          name: Priority
+          description: >-
+            Which layer a light shows where two meet. A level takes a free number in its
+            range, newest on top; type a number 1-99 to fix one. Alert shows over a film
+            (activity) and a nightlight (presence).
+          default: alert
+          selector:
+            select:
+              custom_value: true
+              options:
+                - {label: "Background (1-19)", value: background}
+                - {label: "Schedule (20-39)", value: schedule}
+                - {label: "Presence (40-59)", value: presence}
+                - {label: "Activity (60-79)", value: activity}
+                - {label: "Alert (80-99)", value: alert}
+        fade:
+          name: Fade
+          default: 2
+          selector:
+            number:
+              min: 0
+              max: 60
+              unit_of_measurement: s
+        max_length:
+          name: Longest signal
+          description: >-
+            A backstop. If the end is ever missed, the layer lapses after this long. It
+            may then only turn lights off or dim them, never light a room.
+          default: {hours: 4}
+          selector:
+            duration: {}
+
+mode: restart
+
+trigger_variables:
+  entity: !input entity
+  state: !input state
+
+triggers:
+  - trigger: template
+    value_template: "{{ is_state(entity, state) }}"
+    id: show
+  - trigger: template
+    value_template: "{{ states(entity) not in [state, 'unknown', 'unavailable'] }}"
+    id: done
+  - trigger: homeassistant
+    event: start
+    id: start
+
+variables:
+  layer_input: !input layer
+  layer: "{{ layer_input | trim or this.entity_id.split('.')[1] }}"
+
+actions:
+  - choose:
+      - alias: It needs attention - put the layer on
+        conditions:
+          - condition: trigger
+            id: show
+        sequence:
+          - action: layers.set
+            target:
+              entity_id: !input lights
+            data:
+              layer: "{{ layer }}"
+              priority: !input priority
+              state: "on"
+              rgb_color: !input color
+              brightness_pct: !input brightness
+              strength: !input strength
+              transition: !input fade
+              ttl: !input max_length
+              owner: "{{ this.entity_id }}"
+      - alias: Done - clear the layer, every light falls back to what is below it now
+        conditions:
+          - condition: trigger
+            id: done
+        sequence:
+          - action: layers.clear
+            data:
+              layer: "{{ layer }}"
+              transition: !input fade
+      - alias: Home Assistant started - the layer is stored; clear it if it ended meanwhile
+        conditions:
+          - condition: trigger
+            id: start
+        sequence:
+          - wait_template: "{{ states(entity) not in ['unknown', 'unavailable'] }}"
+            timeout: "00:10:00"
+          - if: "{{ wait.completed and not is_state(entity, state) }}"
+            then:
+              - action: layers.clear
+                data:
+                  layer: "{{ layer }}"
+                  transition: !input fade

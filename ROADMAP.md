@@ -27,9 +27,8 @@ If you want something on this list, or something that isn't, open an issue.
 - **A log in the panel**: who took a lamp back and when, what was dropped, and why a
   lamp did what it did, from what Layers already records for diagnostics.
 - **The panel in other languages.** Its text is English only.
-- **More ready-made automations (blueprints)**, using the priority levels: a motion light
-  that leaves a lamp alone after someone changes it by hand, a night light, an alert
-  flash, lights off when everyone has left. The panel would link to them.
+- **Blueprints in the panel**: link the ready-made automations from the panel, next to
+  the lamps they would use.
 - **"Set by" without an owner**: name the automation or script that set a layer from
   Home Assistant's own context, so the panel shows it without `owner:`. Needs checking
   that the context reliably leads back to the automation.

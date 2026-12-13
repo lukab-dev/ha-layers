@@ -98,9 +98,10 @@ check the Activity log, and turn Apply on when you're happy.
 
 ## Your first automation
 
-The quickest start is the blueprint, which dims a room while a TV or speaker plays:
+The quickest start is a blueprint (see [Ready-made automations](#ready-made-automations)),
+such as the one that dims a room while a TV or speaker plays:
 
-[![Import the blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Flayers%2Fmedia_dim.yaml)
+[![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fbeta%2Fblueprints%2Fautomation%2Flayers%2Fmedia_dim.yaml)
 
 Or write it yourself. Borrowing a light takes one action, and giving it back takes
 another:
@@ -192,6 +193,36 @@ What the sofa lamp does through the evening:
 | 22:30 | the film ends | on, 60 % |
 
 </details>
+
+## Ready-made automations
+
+Each blueprint puts a layer on and clears it again, so when it ends every light and
+thermostat goes back to what it should show **now**: nothing is saved and restored.
+Import one with its button, then create an automation from it under **Settings →
+Automations & scenes → Blueprints**.
+
+| Blueprint | What it does | Level | |
+|---|---|---|---|
+| **Dim the room while something plays** | Holds some lights off and dims others that are on while a media player plays; gives them back when it stops. | `activity` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fbeta%2Fblueprints%2Fautomation%2Flayers%2Fmedia_dim.yaml) |
+| **Show a colour while something needs attention** | A colour on some lights while an entity is in a state you choose: the washer finished, a window open. Sticky by default. | `alert` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fbeta%2Fblueprints%2Fautomation%2Flayers%2Fsignal.yaml) |
+| **Show a colour for a moment** | A colour for a few seconds on any trigger: the doorbell, a door opening. | `alert` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fbeta%2Fblueprints%2Fautomation%2Flayers%2Fflash.yaml) |
+| **Blink lights a few times** | Blinks some lights in a colour a set number of times on any trigger. | `alert` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fbeta%2Fblueprints%2Fautomation%2Flayers%2Fblink.yaml) |
+| **Nightlight on motion** | At night, motion puts a dim warm light on the lights that are off. A light someone switches on or changes keeps their setting. | `presence` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fbeta%2Fblueprints%2Fautomation%2Flayers%2Fmotion_nightlight.yaml) |
+| **Nobody home** | While nobody is home, holds some lights off and lowers some thermostats by a few degrees. | `presence` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fbeta%2Fblueprints%2Fautomation%2Flayers%2Faway.yaml) |
+| **Heating off while a window is open** | Holds thermostats off while a window or door is open, locked so a turn of the dial waits for the window. | `alert` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fbeta%2Fblueprints%2Fautomation%2Flayers%2Fwindow_heating.yaml) |
+
+Each one has an **Advanced** section, collapsed by default:
+
+- **Layer id.** Leave it empty and the automation's own id is used, so two copies of
+  one blueprint never clear each other's layer. Set one to share a layer with an
+  automation of your own.
+- **Priority.** A [priority level](#the-basics), or type a number from 1 to 99. The
+  defaults stack so that an alert shows over a film, and a film over a nightlight.
+- **Fades and a backstop.** The backstop is a `ttl`: if the end is ever missed, the layer
+  lapses on its own, and then it may only turn lights off or dim them.
+
+Every blueprint also clears its layer after a restart if what it waits for ended while
+Home Assistant was down.
 
 ## The basics
 
@@ -595,7 +626,8 @@ specification is [docs/SPEC.md](docs/SPEC.md).
 
 `main` is always the latest stable release. New work lands on `beta`, and pre-releases
 (`0.2.0b1`) are tagged there. A stable release merges `beta` into `main`; drop the
-"This is the `beta` branch" note from Install when it does. Publishing a release runs
+"This is the `beta` branch" note from Install when it does, and point the blueprint
+import buttons at `main`. Publishing a release runs
 `release-zip.yml`, which attaches `layers.zip`: HACS installs from that file, so a
 release without it cannot be installed.
 

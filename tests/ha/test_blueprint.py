@@ -31,7 +31,8 @@ async def _setup(hass: HomeAssistant, *, booting: bool = False) -> None:
         # A layer stored from before the restart; the film ended while Home Assistant was down.
         await hass.services.async_call(
             DOMAIN, "set",
-            {"entity_id": "light.lamp_a", "layer": "tv", "priority": "activity", "state": "off"},
+            {"entity_id": "light.lamp_a", "layer": "tv_dim", "priority": "activity",
+             "state": "off"},
             blocking=True,
         )
         await settle(hass)
@@ -78,7 +79,7 @@ async def test_a_film_dims_the_room_and_its_end_gives_it_back(
     assert hass.states.get("light.lamp_a").state == "off"
     assert hass.states.get("light.lamp_b").attributes["brightness"] == 64   # 25 %
     assert hass.states.get("light.lamp_c").state == "off"    # was off: adjust never lights it
-    assert "tv" in await _layers(hass, "light.lamp_a")
+    assert "tv_dim" in await _layers(hass, "light.lamp_a")  # the automation's own id
 
     hass.states.async_set(PLAYER, "paused")
     await _after(hass, 60)

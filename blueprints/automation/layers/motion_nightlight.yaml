@@ -1,0 +1,183 @@
+blueprint:
+  name: "Layers: nightlight on motion"
+  description: >-
+    At night, motion puts a dim, warm Layers layer on the lights that are off. When the
+    motion has stopped for a while, the layer is cleared and those lights go off again.
+    A light that is already on is left alone, and a light someone switches on or changes
+    while the nightlight shows keeps their setting. Nothing is snapshotted or restored.
+
+
+    The lights must be enrolled in the Layers integration.
+  domain: automation
+  source_url: https://github.com/lukab-dev/ha-layers/blob/main/blueprints/automation/layers/motion_nightlight.yaml
+  homeassistant:
+    min_version: "2026.7.0"
+  input:
+    sensors:
+      name: Motion or presence sensors
+      selector:
+        entity:
+          domain: binary_sensor
+          multiple: true
+    lights:
+      name: Lights
+      selector:
+        entity:
+          domain: light
+          multiple: true
+    night_from:
+      name: Night from
+      default: "22:00:00"
+      selector:
+        time: {}
+    night_until:
+      name: Night until
+      default: "06:30:00"
+      selector:
+        time: {}
+    brightness:
+      name: Brightness
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: "%"
+    color_temp:
+      name: Colour temperature
+      description: Lights that can't change colour ignore this.
+      default: 2200
+      selector:
+        color_temp:
+          unit: kelvin
+          min: 1500
+          max: 7000
+    off_delay:
+      name: No motion for
+      default: {minutes: 2}
+      selector:
+        duration: {}
+    advanced:
+      name: Advanced
+      icon: mdi:tune
+      collapsed: true
+      input:
+        layer:
+          name: Layer id
+          description: >-
+            Lowercase letters, digits and _. Leave it empty to use this automation's own
+            id, which no other automation shares.
+          default: ""
+          selector:
+            text: {}
+        priority:
+          name: Priority
+          description: >-
+            Which layer a light shows where two meet. A level takes a free number in its
+            range, newest on top; type a number 1-99 to fix one. Presence is below a
+            film (activity) and an alert, which show over the nightlight.
+          default: presence
+          selector:
+            select:
+              custom_value: true
+              options:
+                - {label: "Background (1-19)", value: background}
+                - {label: "Schedule (20-39)", value: schedule}
+                - {label: "Presence (40-59)", value: presence}
+                - {label: "Activity (60-79)", value: activity}
+                - {label: "Alert (80-99)", value: alert}
+        fade_in:
+          name: Fade in
+          default: 1
+          selector:
+            number:
+              min: 0
+              max: 30
+              step: 0.5
+              unit_of_measurement: s
+        fade_out:
+          name: Fade out
+          default: 5
+          selector:
+            number:
+              min: 0
+              max: 60
+              unit_of_measurement: s
+        max_length:
+          name: Longest stay
+          description: >-
+            A backstop. If the end of the motion is ever missed, the layer lapses after this
+            long and the lights go off. Keep it longer than anyone stays: a presence sensor
+            that stays on all night must not see its lights go out.
+          default: {hours: 9}
+          selector:
+            duration: {}
+
+mode: restart
+
+trigger_variables:
+  sensors: !input sensors
+
+triggers:
+  - trigger: template
+    value_template: "{{ sensors | select('is_state', 'on') | list | count > 0 }}"
+    id: motion
+  - trigger: template
+    value_template: "{{ sensors | select('is_state', 'on') | list | count == 0 }}"
+    for: !input off_delay
+    id: clear
+  - trigger: homeassistant
+    event: start
+    id: start
+
+variables:
+  lights: !input lights
+  layer_input: !input layer
+  layer: "{{ layer_input | trim or this.entity_id.split('.')[1] }}"
+  # Only lights that are off get the nightlight: it never dims a room someone has lit.
+  dark: "{{ lights | select('is_state', 'off') | list }}"
+
+actions:
+  - choose:
+      - alias: Motion at night - put the layer on the lights that are off
+        conditions:
+          - condition: trigger
+            id: motion
+          - condition: time
+            after: !input night_from
+            before: !input night_until
+          - "{{ dark | length > 0 }}"
+        sequence:
+          - action: layers.set
+            target:
+              entity_id: "{{ dark }}"
+            data:
+              layer: "{{ layer }}"
+              priority: !input priority
+              state: "on"
+              brightness_pct: !input brightness
+              color_temp_kelvin: !input color_temp
+              transition: !input fade_in
+              ttl: !input max_length
+              owner: "{{ this.entity_id }}"
+      - alias: Quiet again - clear the layer (at any hour, so it also ends after the night does)
+        conditions:
+          - condition: trigger
+            id: clear
+        sequence:
+          - action: layers.clear
+            data:
+              layer: "{{ layer }}"
+              transition: !input fade_out
+      - alias: Home Assistant started - the layer is stored; clear it if nobody is there
+        conditions:
+          - condition: trigger
+            id: start
+        sequence:
+          - delay: "00:01:00"
+          - if: "{{ sensors | select('is_state', 'on') | list | count == 0 }}"
+            then:
+              - action: layers.clear
+                data:
+                  layer: "{{ layer }}"
+                  transition: !input fade_out

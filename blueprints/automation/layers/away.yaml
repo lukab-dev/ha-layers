@@ -1,0 +1,163 @@
+blueprint:
+  name: "Layers: nobody home"
+  description: >-
+    While nobody is home, a Layers layer holds some lights off and lowers some
+    thermostats by a few degrees. When someone comes back, the layer is cleared and
+    everything goes back to what it should show **now**: lights as they were left,
+    thermostats at whatever your schedule says at that hour. Nothing is saved or
+    restored.
+
+
+    The lights and thermostats must be enrolled in the Layers integration.
+  domain: automation
+  source_url: https://github.com/lukab-dev/ha-layers/blob/main/blueprints/automation/layers/away.yaml
+  homeassistant:
+    min_version: "2026.7.0"
+  input:
+    entity:
+      name: What says nobody is home
+      description: >-
+        The Home zone counts the people in it, so `zone.home` at `0` means nobody. A
+        person, a group or an away switch works too.
+      default: zone.home
+      selector:
+        entity: {}
+    state:
+      name: Nobody is home while it is
+      default: "0"
+      selector:
+        text: {}
+    away_delay:
+      name: Away for
+      description: How long before the house reacts.
+      default: {minutes: 10}
+      selector:
+        duration: {}
+    lights:
+      name: Lights to hold off
+      default: []
+      selector:
+        entity:
+          domain: [light, switch]
+          multiple: true
+    thermostats:
+      name: Thermostats to lower
+      default: []
+      selector:
+        entity:
+          domain: climate
+          multiple: true
+    offset:
+      name: Lower by
+      description: In the thermostat's own unit. A thermostat that is off stays off.
+      default: 2
+      selector:
+        number:
+          min: 0.5
+          max: 10
+          step: 0.5
+          mode: box
+    advanced:
+      name: Advanced
+      icon: mdi:tune
+      collapsed: true
+      input:
+        layer:
+          name: Layer id
+          description: >-
+            Lowercase letters, digits and _. Leave it empty to use this automation's own
+            id, which no other automation shares.
+          default: ""
+          selector:
+            text: {}
+        priority:
+          name: Priority
+          description: >-
+            Which layer a light shows where two meet. A level takes a free number in its
+            range, newest on top; type a number 1-99 to fix one. Presence is above a
+            time-of-day layer (schedule), so an evening scene does not light an empty
+            house, and below an open window (alert).
+          default: presence
+          selector:
+            select:
+              custom_value: true
+              options:
+                - {label: "Background (1-19)", value: background}
+                - {label: "Schedule (20-39)", value: schedule}
+                - {label: "Presence (40-59)", value: presence}
+                - {label: "Activity (60-79)", value: activity}
+                - {label: "Alert (80-99)", value: alert}
+
+mode: restart
+
+trigger_variables:
+  entity: !input entity
+  state: !input state
+
+triggers:
+  - trigger: template
+    value_template: "{{ is_state(entity, state) }}"
+    for: !input away_delay
+    id: away
+  - trigger: template
+    value_template: "{{ states(entity) not in [state, 'unknown', 'unavailable'] }}"
+    id: back
+  - trigger: homeassistant
+    event: start
+    id: start
+
+variables:
+  lights: !input lights
+  thermostats: !input thermostats
+  layer_input: !input layer
+  layer: "{{ layer_input | trim or this.entity_id.split('.')[1] }}"
+  offset: !input offset
+
+actions:
+  - choose:
+      - alias: Nobody home - lights off, thermostats lower
+        conditions:
+          - condition: trigger
+            id: away
+        sequence:
+          - if: "{{ lights | length > 0 }}"
+            then:
+              - action: layers.set
+                target:
+                  entity_id: "{{ lights }}"
+                data:
+                  layer: "{{ layer }}"
+                  priority: !input priority
+                  state: "off"
+                  owner: "{{ this.entity_id }}"
+          - if: "{{ thermostats | length > 0 }}"
+            then:
+              - action: layers.set
+                target:
+                  entity_id: "{{ thermostats }}"
+                data:
+                  layer: "{{ layer }}"
+                  priority: !input priority
+                  mode: adjust
+                  offset: "{{ 0 - (offset | float) }}"
+                  owner: "{{ this.entity_id }}"
+      - alias: Someone is back - clear the layer, everything goes back to what is below it now
+        conditions:
+          - condition: trigger
+            id: back
+        sequence:
+          - action: layers.clear
+            data:
+              layer: "{{ layer }}"
+      - alias: Home Assistant started - the layer is stored; clear it if someone came back meanwhile
+        conditions:
+          - condition: trigger
+            id: start
+        sequence:
+          - wait_template: "{{ states(entity) not in ['unknown', 'unavailable'] }}"
+            timeout: "00:10:00"
+          - if: "{{ wait.completed and not is_state(entity, state) }}"
+            then:
+              - action: layers.clear
+                data:
+                  layer: "{{ layer }}"

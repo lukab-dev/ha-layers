@@ -1,0 +1,130 @@
+blueprint:
+  name: "Layers: show a colour for a moment"
+  description: >-
+    When something happens (the doorbell rings, a door opens, a timer ends), a Layers
+    layer shows a colour on some lights for a few seconds. Then the layer is cleared and
+    every light falls back to whatever it should show **now**: off if it was off, its
+    current setting, or a layer another automation holds on it. Nothing is snapshotted
+    or restored.
+
+
+    The lights must be enrolled in the Layers integration.
+  domain: automation
+  source_url: https://github.com/lukab-dev/ha-layers/blob/main/blueprints/automation/layers/flash.yaml
+  homeassistant:
+    min_version: "2026.7.0"
+  input:
+    show_on:
+      name: When
+      description: "Any trigger: a doorbell press, a door opening, a state, a time."
+      selector:
+        trigger: {}
+    lights:
+      name: Lights
+      selector:
+        entity:
+          domain: light
+          multiple: true
+    color:
+      name: Colour
+      default: [0, 120, 255]
+      selector:
+        color_rgb: {}
+    brightness:
+      name: Brightness
+      default: 100
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: "%"
+    duration:
+      name: Show for
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 300
+          unit_of_measurement: s
+    advanced:
+      name: Advanced
+      icon: mdi:tune
+      collapsed: true
+      input:
+        layer:
+          name: Layer id
+          description: >-
+            Lowercase letters, digits and _. Leave it empty to use this automation's own
+            id, which no other automation shares.
+          default: ""
+          selector:
+            text: {}
+        priority:
+          name: Priority
+          description: >-
+            Which layer a light shows where two meet. A level takes a free number in its
+            range, newest on top; type a number 1-99 to fix one. Alert shows over a film
+            (activity) and a nightlight (presence).
+          default: alert
+          selector:
+            select:
+              custom_value: true
+              options:
+                - {label: "Background (1-19)", value: background}
+                - {label: "Schedule (20-39)", value: schedule}
+                - {label: "Presence (40-59)", value: presence}
+                - {label: "Activity (60-79)", value: activity}
+                - {label: "Alert (80-99)", value: alert}
+        fade:
+          name: Fade
+          default: 0.5
+          selector:
+            number:
+              min: 0
+              max: 10
+              step: 0.5
+              unit_of_measurement: s
+
+    # restart: a second ring while the colour shows starts the time again
+
+mode: restart
+
+triggers:
+  - triggers: !input show_on
+  - trigger: homeassistant
+    event: start
+    id: layers_start
+
+variables:
+  layer_input: !input layer
+  layer: "{{ layer_input | trim or this.entity_id.split('.')[1] }}"
+  duration: !input duration
+  # A backstop in case Home Assistant stops during the wait: the layer lapses a minute late.
+  ttl: "{{ duration | int + 60 }}"
+
+actions:
+  - if: "{{ trigger.id == 'layers_start' }}"
+    then:
+      - alias: Home Assistant started - a flash that was cut short ends here
+        action: layers.clear
+        data:
+          layer: "{{ layer }}"
+    else:
+      - action: layers.set
+        target:
+          entity_id: !input lights
+        data:
+          layer: "{{ layer }}"
+          priority: !input priority
+          state: "on"
+          rgb_color: !input color
+          brightness_pct: !input brightness
+          transition: !input fade
+          ttl: "{{ ttl }}"
+          owner: "{{ this.entity_id }}"
+      - delay:
+          seconds: "{{ duration }}"
+      - action: layers.clear
+        data:
+          layer: "{{ layer }}"
+          transition: !input fade
