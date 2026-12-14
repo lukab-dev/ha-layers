@@ -6,6 +6,7 @@ The fake lamps: a is on at 102, b is on at 200, c is off.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import shutil
 from datetime import timedelta
 from pathlib import Path
@@ -217,3 +218,45 @@ async def test_two_copies_of_a_blueprint_keep_their_layers_apart(
     assert list(await _priorities(hass, "light.lamp_c")) == ["window_open"]
     red, _, blue = hass.states.get("light.lamp_c").attributes["rgb_color"]
     assert blue > red                                        # the window's blue is left
+
+
+async def test_a_long_automation_id_is_shortened_to_a_valid_layer_id(
+    hass: HomeAssistant, lights: dict[str, FakeLamp]
+) -> None:
+    """HA makes the automation's id from its name, and a layer id is at most 32
+    characters. A longer one is cut to 23 plus 8 of its hash, so the signal still
+    shows and still ends (seen on a real HA: every call failed before)."""
+    dest = Path(hass.config.path("blueprints/automation/layers/signal.yaml"))
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(BLUEPRINTS / "signal.yaml", dest)
+    hass.states.async_set("binary_sensor.door", "off")
+    await setup_layers(hass, ["light.lamp_a", "light.lamp_b", "light.lamp_c"])
+    alias = "Hallway door left open at night"
+    own_id = "hallway_door_left_open_at_night"
+    long_alias = alias + " please"
+    long_id = own_id + "_please"
+    assert len(own_id) <= 32 < len(long_id)
+    assert await async_setup_component(hass, "automation", {"automation": [
+        {"id": "short", "alias": alias, "use_blueprint": {
+            "path": "layers/signal.yaml",
+            "input": {"entity": "binary_sensor.door", "state": "on",
+                      "lights": ["light.lamp_b"], "fade": 0}}},
+        {"id": "long", "alias": long_alias, "use_blueprint": {
+            "path": "layers/signal.yaml",
+            "input": {"entity": "binary_sensor.door", "state": "on",
+                      "lights": ["light.lamp_c"], "fade": 0}}},
+    ]})
+    await hass.async_block_till_done()
+    assert hass.states.get(f"automation.{long_id}") is not None
+
+    hass.states.async_set("binary_sensor.door", "on")
+    await settle(hass)
+    shortened = long_id[:23] + "_" + hashlib.md5(long_id.encode()).hexdigest()[:8]
+    assert len(shortened) == 32
+    assert await _layers(hass, "light.lamp_b") == [own_id]      # 32 or less: as it is
+    assert await _layers(hass, "light.lamp_c") == [shortened]
+
+    hass.states.async_set("binary_sensor.door", "off")
+    await settle(hass)
+    assert await _layers(hass, "light.lamp_b") == []
+    assert await _layers(hass, "light.lamp_c") == []

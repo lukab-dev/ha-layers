@@ -66,8 +66,9 @@ blueprint:
         layer:
           name: Layer id
           description: >-
-            Lowercase letters, digits and _. Leave it empty to use this automation's own
-            id, which no other automation shares.
+            Lowercase letters, digits and _, at most 32. Leave it empty to use this
+            automation's own id, which no other automation shares (a long one is
+            shortened).
           default: ""
           selector:
             text: {}
@@ -123,7 +124,12 @@ triggers:
 
 variables:
   layer_input: !input layer
-  layer: "{{ layer_input | trim or this.entity_id.split('.')[1] }}"
+  # A layer id is at most 32 characters; a longer automation id is cut to 23 and
+  # given 8 of its hash, so it stays unique and the same on every run.
+  own_id: "{{ this.entity_id.split('.')[1] }}"
+  layer: >-
+    {{ layer_input | trim or (own_id if own_id | length <= 32
+       else own_id[:23] ~ '_' ~ (own_id | md5)[:8]) }}
 
 actions:
   - choose:
