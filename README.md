@@ -43,14 +43,27 @@ can go stale.
 
 ## Install
 
-1. In HACS, add `https://github.com/lukab-dev/ha-layers` as a custom repository
-   (type *Integration*) and install **Layers**. Or copy `custom_components/layers` into
-   your `config/custom_components/` folder.
-2. Restart Home Assistant.
-3. Go to **Settings → Devices & services → Add integration → Layers** and choose what it
-   manages: whole areas or floors, a label, or single lights. Before saving, it shows
-   what that comes to. Switches (smart plugs, relays) work too, as on/off lights, and so
-   do thermostats (`climate` entities, see [Thermostats](#thermostats)).
+<!-- ha-marketplace:exclude-start -->
+Search for **Layers** under **Settings → Marketplace** and install it, or open it there
+straight away:
+
+[![Open Layers in the Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=lukab-dev&repository=ha-layers&category=integration)
+
+On Home Assistant 2026.10 or older, install it from HACS the same way. Without either,
+copy `custom_components/layers` into your `config/custom_components/` folder and restart
+Home Assistant.
+<!-- ha-marketplace:exclude-end -->
+
+Then go to **Settings → Devices & services → Add integration → Layers** (the Marketplace
+opens this for you after the install) and choose what it manages: whole areas or floors,
+a label, or single lights. Before saving, it shows what that comes to. Switches (smart
+plugs, relays) work too, as on/off lights, and so do thermostats (`climate` entities,
+see [Thermostats](#thermostats)).
+
+This is the `beta` branch: it describes the current pre-release (`0.5.0b1`). The stable
+release and its README are on [`main`](https://github.com/lukab-dev/ha-layers). To try a
+pre-release, turn on the **Pre-release** switch of Layers where you installed it (an
+entity of its Marketplace or HACS entry, disabled by default).
 
 ### Choosing the lamps
 
