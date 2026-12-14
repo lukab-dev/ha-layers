@@ -20,9 +20,9 @@ it shows the next one down, as it is **now**. Nothing is saved or restored, so n
 can go stale.
 
 ```text
-   priority 70   washer    orange        ← the lamp shows the top layer
-   priority 40   tv        off
-   ───────────── base      on, 60 %      ← how you left it
+   alert (80)      washer    orange      ← the lamp shows the top layer
+   activity (60)   tv        off
+   ─────────────── base      on, 60 %    ← how you left it
 ```
 
 ## What you get
@@ -49,9 +49,9 @@ straight away:
 
 [![Open Layers in the Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=lukab-dev&repository=ha-layers&category=integration)
 
-On Home Assistant 2026.10 or older, install it from HACS the same way. Without either,
-copy `custom_components/layers` into your `config/custom_components/` folder and restart
-Home Assistant.
+On Home Assistant 2026.10 or older, which has no Marketplace, copy
+`custom_components/layers` into your `config/custom_components/` folder and restart Home
+Assistant.
 <!-- ha-marketplace:exclude-end -->
 
 Then go to **Settings → Devices & services → Add integration → Layers** (the Marketplace
@@ -60,10 +60,16 @@ a label, or single lights. Before saving, it shows what that comes to. Switches 
 plugs, relays) work too, as on/off lights, and so do thermostats (`climate` entities,
 see [Thermostats](#thermostats)).
 
-This is the `beta` branch: it describes the current pre-release (`0.5.0b1`). The stable
+Needs Home Assistant 2026.7 or newer.
+
+**Layers starts in watch-only mode.** The **Apply** switch (`switch.layers_apply`) is off,
+so it works out what it *would* do but doesn't touch your lights. Try your automations,
+check the Activity log, and turn Apply on when you're happy.
+
+This is the `beta` branch: it describes the current pre-release (`0.5.0b2`). The stable
 release and its README are on [`main`](https://github.com/lukab-dev/ha-layers). To try a
-pre-release, turn on the **Pre-release** switch of Layers where you installed it (an
-entity of its Marketplace or HACS entry, disabled by default).
+pre-release, open **Settings → Devices & services → Marketplace → Layers**, enable its
+**Pre-release** switch (it is disabled by default) and turn it on.
 
 ### Choosing the lamps
 
@@ -102,12 +108,6 @@ managed. Its first page says how many lamps Layers manages and whether **Apply**
 
 The panel only shows; it changes nothing. You change the setup under **Change setup**,
 and layers with the actions below. It is in English only for now.
-
-Needs Home Assistant 2026.7 or newer.
-
-**Layers starts in watch-only mode.** The **Apply** switch (`switch.layers_apply`) is off,
-so it works out what it *would* do but doesn't touch your lights. Try your automations,
-check the Activity log, and turn Apply on when you're happy.
 
 ## Your first automation
 
@@ -327,11 +327,11 @@ stops following: dim a light by hand and its brightness stays where you put it w
 colour keeps adapting. It follows again once the light is turned off, or after
 `manual_timeout` if the layer sets one. A layer that holds the light off for a while
 (nobody in the room, a film) is not the light being turned off: when it is cleared, the
-light comes back as you left it, your colour included. A light switched on without a brightness or
-colour (a wall switch, voice, a button) gets the follow values once it has settled, about
-2 s after its last report; one turned on at 30 % keeps its 30 %. A button that runs its
-scene through [`layers.set_base`](#buttons-that-go-through-layers-layersset_base) gets
-both at once.
+light comes back as you left it, your colour included. A light switched on without a
+brightness or colour (a wall switch, voice, a button) gets the follow values once it has
+settled, about 2 s after its last report; one turned on at 30 % keeps its 30 %. A button
+that runs its scene through
+[`layers.set_base`](#buttons-that-go-through-layers-layersset_base) gets both at once.
 
 ### Signals that stay: `strength`
 
@@ -523,8 +523,9 @@ or expect a manual layer when they act.
 `layers.set` options: `layer`, `priority` (needed the first time a layer goes on a
 light), `mode`, `state`, `brightness` / `brightness_pct`, `color_temp_kelvin`,
 `xy_color` / `hs_color` / `rgb_color`, `transition`, `ttl` / `until`, `on_expire`,
-`resume_after_manual`, `only_if_present`, `owner` and `strength`; for `mode: follow`, `source` and
-`manual_timeout` (`transition` is then the transition of each update, 1 s by default);
+`resume_after_manual`, `only_if_present`, `owner` and `strength`; for `mode: follow`,
+`source` and `manual_timeout` (`transition` is then the transition of each update, 1 s by
+default);
 for thermostats, `hvac_mode`, `temperature`, `preset_mode` and, with `mode: adjust`,
 `offset`. The action's UI form describes each one.
 
@@ -640,9 +641,8 @@ specification is [docs/SPEC.md](docs/SPEC.md).
 `main` is always the latest stable release. New work lands on `beta`, and pre-releases
 (`0.2.0b1`) are tagged there. A stable release merges `beta` into `main`; drop the
 "This is the `beta` branch" note from Install when it does, and point the blueprint
-import buttons at `main`. Publishing a release runs
-`release-zip.yml`, which attaches `layers.zip`: HACS installs from that file, so a
-release without it cannot be installed.
+import buttons at `main`. Publishing a release runs `release-zip.yml`, which attaches
+`layers.zip`: installs come from that file, so a release without it cannot be installed.
 
 ## Licence
 
