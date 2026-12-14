@@ -20,9 +20,9 @@ it shows the next one down, as it is **now**. Nothing is saved or restored, so n
 can go stale.
 
 ```text
-   priority 70   washer    orange        ← the lamp shows the top layer
-   priority 40   tv        off
-   ───────────── base      on, 60 %      ← how you left it
+   alert (80)      washer    orange      ← the lamp shows the top layer
+   activity (60)   tv        off
+   ─────────────── base      on, 60 %    ← how you left it
 ```
 
 **New here?** [Byte of Geek's video](https://www.youtube.com/watch?v=pA_-bRupWrQ) walks
@@ -55,9 +55,9 @@ straight away:
 
 [![Open Layers in the Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=lukab-dev&repository=ha-layers&category=integration)
 
-On Home Assistant 2026.10 or older, install it from HACS the same way. Without either,
-copy `custom_components/layers` into your `config/custom_components/` folder and restart
-Home Assistant.
+On Home Assistant 2026.10 or older, which has no Marketplace, copy
+`custom_components/layers` into your `config/custom_components/` folder and restart Home
+Assistant.
 <!-- ha-marketplace:exclude-end -->
 
 Then go to **Settings → Devices & services → Add integration → Layers** (the Marketplace
@@ -610,7 +610,7 @@ specification is [docs/SPEC.md](docs/SPEC.md).
 `main` is always the latest stable release. New work lands on `beta`, and pre-releases
 (`0.2.0b1`) are tagged there. A stable release merges `beta` into `main`; drop the
 "This is the `beta` branch" note from Install when it does. Publishing a release runs
-`release-zip.yml`, which attaches `layers.zip`: HACS installs from that file, so a
+`release-zip.yml`, which attaches `layers.zip`: installs come from that file, so a
 release without it cannot be installed.
 
 ## Licence
