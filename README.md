@@ -227,8 +227,9 @@ Automations & scenes → Blueprints**.
 
 Each one has an **Advanced** section, collapsed by default:
 
-- **Layer id.** Leave it empty and the automation's own id is used, so two copies of
-  one blueprint never clear each other's layer. Set one to share a layer with an
+- **Layer id.** Leave it empty and the automation's own id is used (shortened when it is
+  longer than 32 characters), so two copies of one blueprint never clear each other's
+  layer. Set one to share a layer with an
   automation of your own.
 - **Priority.** A [priority level](#the-basics), or type a number from 1 to 99. The
   defaults stack so that an alert shows over a film, and a film over a nightlight.
