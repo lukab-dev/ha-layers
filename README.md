@@ -66,6 +66,12 @@ a label, or single lights. Before saving, it shows what that comes to. Switches 
 plugs, relays) work too, as on/off lights, and so do thermostats (`climate` entities,
 see [Thermostats](#thermostats)).
 
+Needs Home Assistant 2026.7 or newer.
+
+**Layers starts in watch-only mode.** The **Apply** switch (`switch.layers_apply`) is off,
+so it works out what it *would* do but doesn't touch your lights. Try your automations,
+check the Activity log, and turn Apply on when you're happy.
+
 ### Choosing the lamps
 
 | You choose | Layers manages |
@@ -104,17 +110,12 @@ managed. Its first page says how many lamps Layers manages and whether **Apply**
 The panel only shows; it changes nothing. You change the setup under **Change setup**,
 and layers with the actions below. It is in English only for now.
 
-Needs Home Assistant 2026.7 or newer.
-
-**Layers starts in watch-only mode.** The **Apply** switch (`switch.layers_apply`) is off,
-so it works out what it *would* do but doesn't touch your lights. Try your automations,
-check the Activity log, and turn Apply on when you're happy.
-
 ## Your first automation
 
-The quickest start is the blueprint, which dims a room while a TV or speaker plays:
+The quickest start is a blueprint (see [Ready-made automations](#ready-made-automations)),
+such as the one that dims a room while a TV or speaker plays:
 
-[![Import the blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Flayers%2Fmedia_dim.yaml)
+[![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Flayers%2Fmedia_dim.yaml)
 
 Or write it yourself. Borrowing a light takes one action, and giving it back takes
 another:
@@ -207,6 +208,36 @@ What the sofa lamp does through the evening:
 
 </details>
 
+## Ready-made automations
+
+Each blueprint puts a layer on and clears it again, so when it ends every light and
+thermostat goes back to what it should show **now**: nothing is saved and restored.
+Import one with its button, then create an automation from it under **Settings →
+Automations & scenes → Blueprints**.
+
+| Blueprint | What it does | Level | |
+|---|---|---|---|
+| **Dim the room while something plays** | Holds some lights off and dims others that are on while a media player plays; gives them back when it stops. | `activity` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Flayers%2Fmedia_dim.yaml) |
+| **Show a colour while something needs attention** | A colour on some lights while an entity is in a state you choose: the washer finished, a window open. Sticky by default. | `alert` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Flayers%2Fsignal.yaml) |
+| **Show a colour for a moment** | A colour for a few seconds on any trigger: the doorbell, a door opening. | `alert` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Flayers%2Fflash.yaml) |
+| **Blink lights a few times** | Blinks some lights in a colour a set number of times on any trigger. | `alert` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Flayers%2Fblink.yaml) |
+| **Nightlight on motion** | At night, motion puts a dim warm light on the lights that are off. A light someone switches on or changes keeps their setting. | `presence` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Flayers%2Fmotion_nightlight.yaml) |
+| **Nobody home** | While nobody is home, holds some lights off and lowers some thermostats by a few degrees. | `presence` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Flayers%2Faway.yaml) |
+| **Heating off while a window is open** | Holds thermostats off while a window or door is open, locked so a turn of the dial waits for the window. | `alert` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Flayers%2Fwindow_heating.yaml) |
+
+Each one has an **Advanced** section, collapsed by default:
+
+- **Layer id.** Leave it empty and the automation's own id is used, so two copies of
+  one blueprint never clear each other's layer. Set one to share a layer with an
+  automation of your own.
+- **Priority.** A [priority level](#the-basics), or type a number from 1 to 99. The
+  defaults stack so that an alert shows over a film, and a film over a nightlight.
+- **Fades and a backstop.** The backstop is a `ttl`: if the end is ever missed, the layer
+  lapses on its own, and then it may only turn lights off or dim them.
+
+Every blueprint also clears its layer after a restart if what it waits for ended while
+Home Assistant was down.
+
 ## The basics
 
 **A layer** has a name, a priority, and what the light should do. Each light shows its
@@ -297,11 +328,11 @@ stops following: dim a light by hand and its brightness stays where you put it w
 colour keeps adapting. It follows again once the light is turned off, or after
 `manual_timeout` if the layer sets one. A layer that holds the light off for a while
 (nobody in the room, a film) is not the light being turned off: when it is cleared, the
-light comes back as you left it, your colour included. A light switched on without a brightness or
-colour (a wall switch, voice, a button) gets the follow values once it has settled, about
-2 s after its last report; one turned on at 30 % keeps its 30 %. A button that runs its
-scene through [`layers.set_base`](#buttons-that-go-through-layers-layersset_base) gets
-both at once.
+light comes back as you left it, your colour included. A light switched on without a
+brightness or colour (a wall switch, voice, a button) gets the follow values once it has
+settled, about 2 s after its last report; one turned on at 30 % keeps its 30 %. A button
+that runs its scene through
+[`layers.set_base`](#buttons-that-go-through-layers-layersset_base) gets both at once.
 
 ### Signals that stay: `strength`
 
@@ -493,8 +524,9 @@ or expect a manual layer when they act.
 `layers.set` options: `layer`, `priority` (needed the first time a layer goes on a
 light), `mode`, `state`, `brightness` / `brightness_pct`, `color_temp_kelvin`,
 `xy_color` / `hs_color` / `rgb_color`, `transition`, `ttl` / `until`, `on_expire`,
-`resume_after_manual`, `only_if_present`, `owner` and `strength`; for `mode: follow`, `source` and
-`manual_timeout` (`transition` is then the transition of each update, 1 s by default);
+`resume_after_manual`, `only_if_present`, `owner` and `strength`; for `mode: follow`,
+`source` and `manual_timeout` (`transition` is then the transition of each update, 1 s by
+default);
 for thermostats, `hvac_mode`, `temperature`, `preset_mode` and, with `mode: adjust`,
 `offset`. The action's UI form describes each one.
 

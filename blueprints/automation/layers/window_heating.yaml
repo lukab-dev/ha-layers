@@ -1,0 +1,151 @@
+blueprint:
+  name: "Layers: heating off while a window is open"
+  description: >-
+    While a window or door is open, a Layers layer holds some thermostats off. When
+    everything is closed again, the layer is cleared and each thermostat goes back to
+    what it should do **now**: its mode, its setpoint or preset, your schedule if that
+    changed meanwhile, or another layer such as an away setback. Nothing is saved or
+    restored, so no setpoint is lost and no preset is forgotten.
+
+
+    The layer is locked by default: turning the dial while the window is open does not
+    start the heating, and that setting applies once the window is closed. The
+    thermostats must be enrolled in the Layers integration.
+  domain: automation
+  source_url: https://github.com/lukab-dev/ha-layers/blob/main/blueprints/automation/layers/window_heating.yaml
+  homeassistant:
+    min_version: "2026.7.0"
+  input:
+    sensors:
+      name: Windows and doors
+      description: Any of them open turns the heating off.
+      selector:
+        entity:
+          domain: binary_sensor
+          multiple: true
+    thermostats:
+      name: Thermostats
+      selector:
+        entity:
+          domain: climate
+          multiple: true
+    open_delay:
+      name: Open for
+      description: How long a window must be open before the heating goes off.
+      default: {seconds: 30}
+      selector:
+        duration: {}
+    close_delay:
+      name: Closed for
+      description: How long everything must be closed before the heating comes back.
+      default: {seconds: 30}
+      selector:
+        duration: {}
+    strength:
+      name: When someone turns the dial meanwhile
+      description: >-
+        Locked: the heating stays off, and their setting applies once the window closes.
+        Soft: their setting wins and the heating runs with the window open.
+      default: locked
+      selector:
+        select:
+          options:
+            - {label: Locked, value: locked}
+            - {label: Soft, value: soft}
+    advanced:
+      name: Advanced
+      icon: mdi:tune
+      collapsed: true
+      input:
+        layer:
+          name: Layer id
+          description: >-
+            Lowercase letters, digits and _, at most 32. Leave it empty to use this
+            automation's own id, which no other automation shares (a long one is
+            shortened).
+          default: ""
+          selector:
+            text: {}
+        priority:
+          name: Priority
+          description: >-
+            Which layer a light shows where two meet. A level takes a free number in its
+            range, newest on top; type a number 1-99 to fix one. On a thermostat alert
+            also outranks a setting made at the dial, which sits at 80.
+          default: alert
+          selector:
+            select:
+              custom_value: true
+              options:
+                - {label: "Background (1-19)", value: background}
+                - {label: "Schedule (20-39)", value: schedule}
+                - {label: "Presence (40-59)", value: presence}
+                - {label: "Activity (60-79)", value: activity}
+                - {label: "Alert (80-99)", value: alert}
+
+mode: restart
+
+trigger_variables:
+  sensors: !input sensors
+
+triggers:
+  - trigger: template
+    value_template: "{{ sensors | select('is_state', 'on') | list | count > 0 }}"
+    for: !input open_delay
+    id: open
+  - trigger: template
+    value_template: >-
+      {{ sensors | select('is_state', 'on') | list | count == 0
+         and sensors | reject('is_state', 'off') | list | count == 0 }}
+    for: !input close_delay
+    id: closed
+  - trigger: homeassistant
+    event: start
+    id: start
+
+variables:
+  layer_input: !input layer
+  # A layer id is at most 32 characters; a longer automation id is cut to 23 and
+  # given 8 of its hash, so it stays unique and the same on every run.
+  own_id: "{{ this.entity_id.split('.')[1] }}"
+  layer: >-
+    {{ layer_input | trim or (own_id if own_id | length <= 32
+       else own_id[:23] ~ '_' ~ (own_id | md5)[:8]) }}
+
+actions:
+  - choose:
+      - alias: A window is open - hold the heating off
+        conditions:
+          - condition: trigger
+            id: open
+        sequence:
+          - action: layers.set
+            target:
+              entity_id: !input thermostats
+            data:
+              layer: "{{ layer }}"
+              priority: !input priority
+              hvac_mode: "off"
+              strength: !input strength
+              owner: "{{ this.entity_id }}"
+      - alias: Everything is closed - clear the layer, the thermostats go back to what is below it now
+        conditions:
+          - condition: trigger
+            id: closed
+        sequence:
+          - action: layers.clear
+            data:
+              layer: "{{ layer }}"
+      - alias: Home Assistant started - the layer is stored; clear it if everything was closed meanwhile
+        conditions:
+          - condition: trigger
+            id: start
+        sequence:
+          - delay: "00:01:00"
+          - if: >-
+              {{ sensors | select('is_state', 'on') | list | count == 0
+                 and sensors | reject('is_state', 'off') | list | count == 0 }}
+            then:
+              - action: layers.clear
+                data:
+                  layer: "{{ layer }}"

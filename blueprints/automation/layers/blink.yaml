@@ -1,0 +1,148 @@
+blueprint:
+  name: "Layers: blink lights a few times"
+  description: >-
+    When something happens (an alarm, the doorbell, a timer ending), some lights blink in
+    a colour a few times. Then the layer is cleared and every light falls back to
+    whatever it should show **now**: off if it was off, its current setting, or a layer
+    another automation holds on it. No scene is saved, so there is nothing that can fail
+    to restore.
+
+
+    The lights must be enrolled in the Layers integration.
+  domain: automation
+  source_url: https://github.com/lukab-dev/ha-layers/blob/main/blueprints/automation/layers/blink.yaml
+  homeassistant:
+    min_version: "2026.7.0"
+  input:
+    show_on:
+      name: When
+      description: "Any trigger: an alarm, a doorbell press, a state, a time."
+      selector:
+        trigger: {}
+    lights:
+      name: Lights
+      selector:
+        entity:
+          domain: light
+          multiple: true
+    color:
+      name: Colour
+      default: [255, 0, 0]
+      selector:
+        color_rgb: {}
+    brightness:
+      name: Brightness
+      default: 100
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: "%"
+    blinks:
+      name: Blinks
+      default: 3
+      selector:
+        number:
+          min: 1
+          max: 20
+          mode: box
+    interval:
+      name: On and off for
+      description: How long each half of a blink lasts. Slow lamps need a second or more.
+      default: 1
+      selector:
+        number:
+          min: 0.5
+          max: 5
+          step: 0.5
+          unit_of_measurement: s
+    advanced:
+      name: Advanced
+      icon: mdi:tune
+      collapsed: true
+      input:
+        layer:
+          name: Layer id
+          description: >-
+            Lowercase letters, digits and _, at most 32. Leave it empty to use this
+            automation's own id, which no other automation shares (a long one is
+            shortened).
+          default: ""
+          selector:
+            text: {}
+        priority:
+          name: Priority
+          description: >-
+            Which layer a light shows where two meet. A level takes a free number in its
+            range, newest on top; type a number 1-99 to fix one. Alert shows over a film
+            (activity) and a nightlight (presence).
+          default: alert
+          selector:
+            select:
+              custom_value: true
+              options:
+                - {label: "Background (1-19)", value: background}
+                - {label: "Schedule (20-39)", value: schedule}
+                - {label: "Presence (40-59)", value: presence}
+                - {label: "Activity (60-79)", value: activity}
+                - {label: "Alert (80-99)", value: alert}
+
+mode: restart
+
+triggers:
+  - triggers: !input show_on
+  - trigger: homeassistant
+    event: start
+    id: layers_start
+
+variables:
+  layer_input: !input layer
+  # A layer id is at most 32 characters; a longer automation id is cut to 23 and
+  # given 8 of its hash, so it stays unique and the same on every run.
+  own_id: "{{ this.entity_id.split('.')[1] }}"
+  layer: >-
+    {{ layer_input | trim or (own_id if own_id | length <= 32
+       else own_id[:23] ~ '_' ~ (own_id | md5)[:8]) }}
+  interval: !input interval
+
+actions:
+  - if: "{{ trigger.id == 'layers_start' }}"
+    then:
+      - alias: Home Assistant started - a blink that was cut short ends here
+        action: layers.clear
+        data:
+          layer: "{{ layer }}"
+    else:
+      - repeat:
+          count: !input blinks
+          sequence:
+            - action: layers.set
+              target:
+                entity_id: !input lights
+              data:
+                layer: "{{ layer }}"
+                priority: !input priority
+                state: "on"
+                rgb_color: !input color
+                brightness_pct: !input brightness
+                transition: 0
+                # A backstop in case Home Assistant stops in the middle.
+                ttl: "00:05:00"
+                owner: "{{ this.entity_id }}"
+            - delay:
+                seconds: "{{ interval }}"
+            - action: layers.set
+              target:
+                entity_id: !input lights
+              data:
+                layer: "{{ layer }}"
+                priority: !input priority
+                state: "off"
+                transition: 0
+                ttl: "00:05:00"
+                owner: "{{ this.entity_id }}"
+            - delay:
+                seconds: "{{ interval }}"
+      - action: layers.clear
+        data:
+          layer: "{{ layer }}"

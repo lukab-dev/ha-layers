@@ -56,58 +56,61 @@ blueprint:
       default: {minutes: 2}
       selector:
         duration: {}
-    layer:
-      name: Layer id
-      description: Use a different id for each copy of this automation.
-      default: tv
-      selector:
-        text: {}
-    priority:
-      name: Priority
-      description: >-
-        How important the film is next to your other automations. Activity sits above
-        schedules and motion, and below alerts (the doorbell, a window left open), so those
-        still show during the film. Or type a number from 1 to 99. Needs Layers 0.4.0b11 or
-        newer for the names; older versions take a number.
-      default: activity
-      selector:
-        select:
-          custom_value: true
-          options:
-            - label: Background (1-19)
-              value: background
-            - label: Schedule (20-39)
-              value: schedule
-            - label: Presence (40-59)
-              value: presence
-            - label: Activity (60-79)
-              value: activity
-            - label: Alert (80-99)
-              value: alert
-    fade_in:
-      name: Fade into the film
-      default: 10
-      selector:
-        number:
-          min: 0
-          max: 60
-          unit_of_measurement: s
-    fade_out:
-      name: Fade back
-      default: 3
-      selector:
-        number:
-          min: 0
-          max: 60
-          unit_of_measurement: s
-    max_length:
-      name: Longest film
-      description: >-
-        A backstop. If the stop is ever missed, the layer lapses after this long. It may
-        then only turn lights off or dim them, never light a room.
-      default: {hours: 6}
-      selector:
-        duration: {}
+    advanced:
+      name: Advanced
+      icon: mdi:tune
+      collapsed: true
+      input:
+        layer:
+          name: Layer id
+          description: >-
+            Lowercase letters, digits and _, at most 32. Leave it empty to use this
+            automation's own id, which no other automation shares (a long one is
+            shortened).
+          default: ""
+          selector:
+            text: {}
+        priority:
+          name: Priority
+          description: >-
+            Which layer a light shows where two meet. A level takes a free number in its
+            range, newest on top; type a number 1-99 to fix one. Activity is above a
+            nightlight (presence) and below an alert, so a doorbell flash still shows
+            over the film.
+          default: activity
+          selector:
+            select:
+              custom_value: true
+              options:
+                - {label: "Background (1-19)", value: background}
+                - {label: "Schedule (20-39)", value: schedule}
+                - {label: "Presence (40-59)", value: presence}
+                - {label: "Activity (60-79)", value: activity}
+                - {label: "Alert (80-99)", value: alert}
+        fade_in:
+          name: Fade into the film
+          default: 10
+          selector:
+            number:
+              min: 0
+              max: 60
+              unit_of_measurement: s
+        fade_out:
+          name: Fade back
+          default: 3
+          selector:
+            number:
+              min: 0
+              max: 60
+              unit_of_measurement: s
+        max_length:
+          name: Longest film
+          description: >-
+            A backstop. If the stop is ever missed, the layer lapses after this long. It may
+            then only turn lights off or dim them, never light a room.
+          default: {hours: 6}
+          selector:
+            duration: {}
 
 mode: restart
 
@@ -130,12 +133,13 @@ triggers:
 variables:
   lights_off: !input lights_off
   lights_dim: !input lights_dim
-  layer: !input layer
-  max_length: !input max_length
-  ttl: >-
-    {{ '%02d:%02d:%02d' % (max_length.get('hours', 0) | int,
-                           max_length.get('minutes', 0) | int,
-                           max_length.get('seconds', 0) | int) }}
+  layer_input: !input layer
+  # A layer id is at most 32 characters; a longer automation id is cut to 23 and
+  # given 8 of its hash, so it stays unique and the same on every run.
+  own_id: "{{ this.entity_id.split('.')[1] }}"
+  layer: >-
+    {{ layer_input | trim or (own_id if own_id | length <= 32
+       else own_id[:23] ~ '_' ~ (own_id | md5)[:8]) }}
 
 actions:
   - choose:
@@ -154,7 +158,7 @@ actions:
                   priority: !input priority
                   state: "off"
                   transition: !input fade_in
-                  ttl: "{{ ttl }}"
+                  ttl: !input max_length
                   owner: "{{ this.entity_id }}"
           - if: "{{ lights_dim | length > 0 }}"
             then:
@@ -167,7 +171,7 @@ actions:
                   mode: adjust
                   brightness_pct: !input brightness
                   transition: !input fade_in
-                  ttl: "{{ ttl }}"
+                  ttl: !input max_length
                   owner: "{{ this.entity_id }}"
       - alias: Stopped - clear the layer, every light falls back to what is below it now
         conditions:
