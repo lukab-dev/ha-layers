@@ -66,6 +66,11 @@ a label, or single lights. Before saving, it shows what that comes to. Switches 
 plugs, relays) work too, as on/off lights, and so do thermostats (`climate` entities,
 see [Thermostats](#thermostats)).
 
+This is the `beta` branch: it describes the current pre-release (`0.6.0b1`). The stable
+release and its README are on [`main`](https://github.com/lukab-dev/ha-layers). To try a
+pre-release, open **Settings → Devices & services → Marketplace → Layers**, enable its
+**Pre-release** switch (it is disabled by default) and turn it on.
+
 Needs Home Assistant 2026.7 or newer.
 
 **Layers starts in watch-only mode.** The **Apply** switch (`switch.layers_apply`) is off,
@@ -122,7 +127,7 @@ and layers with the actions below. It is in English only for now.
 The quickest start is a blueprint (see [Ready-made automations](#ready-made-automations)),
 such as the one that dims a room while a TV or speaker plays:
 
-[![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Flayers%2Fmedia_dim.yaml)
+[![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fbeta%2Fblueprints%2Fautomation%2Flayers%2Fmedia_dim.yaml)
 
 Or write it yourself. Borrowing a light takes one action, and giving it back takes
 another:
@@ -224,13 +229,13 @@ Automations & scenes → Blueprints**.
 
 | Blueprint | What it does | Level | |
 |---|---|---|---|
-| **Dim the room while something plays** | Holds some lights off and dims others that are on while a media player plays; gives them back when it stops. | `activity` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Flayers%2Fmedia_dim.yaml) |
-| **Show a colour while something needs attention** | A colour on some lights while an entity is in a state you choose: the washer finished, a window open. Sticky by default. | `alert` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Flayers%2Fsignal.yaml) |
-| **Show a colour for a moment** | A colour for a few seconds on any trigger: the doorbell, a door opening. | `alert` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Flayers%2Fflash.yaml) |
-| **Blink lights a few times** | Blinks some lights in a colour a set number of times on any trigger. | `alert` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Flayers%2Fblink.yaml) |
-| **Nightlight on motion** | At night, motion puts a dim warm light on the lights that are off. A light someone switches on or changes keeps their setting. | `presence` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Flayers%2Fmotion_nightlight.yaml) |
-| **Nobody home** | While nobody is home, holds some lights off and lowers some thermostats by a few degrees. | `presence` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Flayers%2Faway.yaml) |
-| **Heating off while a window is open** | Holds thermostats off while a window or door is open, locked so a turn of the dial waits for the window. | `alert` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Flayers%2Fwindow_heating.yaml) |
+| **Dim the room while something plays** | Holds some lights off and dims others that are on while a media player plays; gives them back when it stops. | `activity` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fbeta%2Fblueprints%2Fautomation%2Flayers%2Fmedia_dim.yaml) |
+| **Show a colour while something needs attention** | A colour on some lights while an entity is in a state you choose: the washer finished, a window open. Sticky by default. | `alert` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fbeta%2Fblueprints%2Fautomation%2Flayers%2Fsignal.yaml) |
+| **Show a colour for a moment** | A colour for a few seconds on any trigger: the doorbell, a door opening. | `alert` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fbeta%2Fblueprints%2Fautomation%2Flayers%2Fflash.yaml) |
+| **Blink lights a few times** | Blinks some lights in a colour a set number of times on any trigger. | `alert` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fbeta%2Fblueprints%2Fautomation%2Flayers%2Fblink.yaml) |
+| **Nightlight on motion** | At night, motion puts a dim warm light on the lights that are off. A light someone switches on or changes keeps their setting. | `presence` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fbeta%2Fblueprints%2Fautomation%2Flayers%2Fmotion_nightlight.yaml) |
+| **Nobody home** | While nobody is home, holds some lights off and lowers some thermostats by a few degrees. | `presence` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fbeta%2Fblueprints%2Fautomation%2Flayers%2Faway.yaml) |
+| **Heating off while a window is open** | Holds thermostats off while a window or door is open, locked so a turn of the dial waits for the window. | `alert` | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flukab-dev%2Fha-layers%2Fblob%2Fbeta%2Fblueprints%2Fautomation%2Flayers%2Fwindow_heating.yaml) |
 
 Each one has an **Advanced** section, collapsed by default:
 
