@@ -67,6 +67,7 @@ def _is_vendor_group(hass: HomeAssistant, entity_id: str, attrs: Mapping[str, An
 
 def expand(
     hass: HomeAssistant, entity_ids: Iterable[str], enrolled: Collection[str] = (),
+    whole: Collection[str] = (),
 ) -> tuple[set[str], set[str]]:
     """Expand light groups to member lamps.
 
@@ -78,6 +79,9 @@ def expand(
     has no state (its integration is reloading): Layers still holds its record, and
     what to send when it is back is the engine's to decide. Any other id without a
     state is dropped, as before.
+
+    ``whole`` are groups managed as one light: the walk stops at one of them and
+    counts it as a lamp, and its members are not reached through it.
     """
     lamps: set[str] = set()
     via_vendor: set[str] = set()
@@ -98,7 +102,7 @@ def expand(
                     via_vendor.add(entity_id)
             continue
         attrs = state.attributes
-        if _is_group(hass, entity_id, attrs):
+        if entity_id not in whole and _is_group(hass, entity_id, attrs):
             members = attrs.get("entity_id") or attrs.get("group_entities") or []
             is_vendor = vendor or _is_vendor_group(hass, entity_id, attrs)
             stack.extend((m, is_vendor) for m in members)
@@ -120,8 +124,9 @@ def service_targets(
     """
     selection = TargetSelection(dict(data))
     selected = async_extract_referenced_entity_ids(hass, selection, expand_group=True)
-    explicit, _ = expand(hass, selected.referenced, enrolled)
-    indirect, _ = expand(hass, selected.indirectly_referenced, enrolled)
+    # A group Layers manages is one of its lamps (managed as one light): not walked.
+    explicit, _ = expand(hass, selected.referenced, enrolled, whole=enrolled)
+    indirect, _ = expand(hass, selected.indirectly_referenced, enrolled, whole=enrolled)
     return explicit, indirect - explicit
 
 
@@ -150,7 +155,9 @@ def normalise_call(
         # expand_group: old-style group.* entities reach their members, as in the
         # light service itself; light groups and vendor rooms are expanded below.
         selected = async_extract_referenced_entity_ids(hass, selection, expand_group=True)
-        lamps, via = expand(hass, selected.referenced | selected.indirectly_referenced)
+        lamps, via = expand(
+            hass, selected.referenced | selected.indirectly_referenced, whole=enrolled
+        )
     lamps &= enrolled
     via &= lamps
 

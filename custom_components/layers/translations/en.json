@@ -9,6 +9,7 @@
           "floors": "Lights on these floors",
           "labels": "Everything with these labels",
           "picked": "And these lamps, switches and thermostats",
+          "as_one": "Groups to manage as one light",
           "default_policy": "When someone changes a lamp by hand"
         },
         "data_description": {
@@ -16,6 +17,7 @@
           "floors": "Brings the lights of every area on the floor.",
           "labels": "Brings every light, switch and thermostat that has the label, or whose device has it. A label on an area brings that area's lights.",
           "picked": "A group brings its members: Layers manages each lamp on its own, so it can tell which one someone changed. A switch is only held on or off.",
+          "as_one": "For a group you only ever control as a whole, such as a Zigbee group. Layers sends one command to the group and leaves its lamps alone. A change to one of its lamps that moves the group's state counts as a change to the whole group.",
           "default_policy": "Take it back: their change becomes the lamp's base and the layers on that lamp are dropped. Edit the active layer: their change goes into the layer on top, which stays. Keep the layers: their change becomes the base, the layers stay, and the lamp shows their change until `layers.sync`."
         }
       },
@@ -26,7 +28,8 @@
     },
     "error": {
       "no_state": "Not found, so they can't be managed: {entities}",
-      "empty_group": "These groups don't say which lamps they hold, so Layers can't take them apart: {entities}. Pick the lamps themselves.",
+      "empty_group": "These groups don't say which lamps they hold, so Layers can't take them apart: {entities}. Pick the lamps themselves, or manage the group as one light.",
+      "group_and_members": "Chosen as one light and chosen again above, as the group or as its lamps: {entities}. Keep one of the two, or every command would arrive twice.",
       "nothing_chosen": "Choose at least one area, floor, label or lamp. An area or floor with no lights brings nothing."
     },
     "abort": {
@@ -51,13 +54,15 @@
           "areas": "Lights in these areas",
           "floors": "Lights on these floors",
           "labels": "Everything with these labels",
-          "picked": "And these lamps, switches and thermostats"
+          "picked": "And these lamps, switches and thermostats",
+          "as_one": "Groups to manage as one light"
         },
         "data_description": {
           "areas": "Brings each area's lights. Not its switches: a switch in a room is as likely to be a fridge as a lamp, so pick those below or give them a label. A lamp added to the area later joins when you next save this page.",
           "floors": "Brings the lights of every area on the floor.",
           "labels": "Brings every light, switch and thermostat that has the label, or whose device has it. A label on an area brings that area's lights.",
-          "picked": "A group brings its members: Layers manages each lamp on its own, so it can tell which one someone changed. A switch is only held on or off."
+          "picked": "A group brings its members: Layers manages each lamp on its own, so it can tell which one someone changed. A switch is only held on or off.",
+          "as_one": "For a group you only ever control as a whole, such as a Zigbee group. Layers sends one command to the group and leaves its lamps alone. A change to one of its lamps that moves the group's state counts as a change to the whole group."
         }
       },
       "lamps_confirm": {
@@ -107,7 +112,8 @@
     },
     "error": {
       "no_state": "Not found, so they can't be managed: {entities}",
-      "empty_group": "These groups don't say which lamps they hold, so Layers can't take them apart: {entities}. Pick the lamps themselves.",
+      "empty_group": "These groups don't say which lamps they hold, so Layers can't take them apart: {entities}. Pick the lamps themselves, or manage the group as one light.",
+      "group_and_members": "Chosen as one light and chosen again above, as the group or as its lamps: {entities}. Keep one of the two, or every command would arrive twice.",
       "nothing_chosen": "Choose at least one area, floor, label or lamp. An area or floor with no lights brings nothing.",
       "holds_layers": "These lamps hold a layer, so they can't leave yet: {entities}. Clear their layers first, or keep them in the choice.",
       "not_enrolled": "These lamps are not managed: {entities}",

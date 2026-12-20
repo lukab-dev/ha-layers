@@ -306,6 +306,7 @@ class LayersPanel extends HTMLElement {
     if (v.kind === "floor") return `floor ${find(c.floors)}`;
     if (v.kind === "label") return `label ${find(c.labels)}`;
     if (v.kind === "group") return `group ${this._name(v.id)}`;
+    if (v.kind === "as_one") return "a group, managed as one light";
     return "picked by hand";
   }
 

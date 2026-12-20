@@ -60,6 +60,7 @@ def _choice_names(hass: HomeAssistant, options: dict[str, Any]) -> dict[str, lis
         "floors": named(choice["floors"], floors.async_get_floor),
         "labels": named(choice["labels"], labels.async_get_label),
         "picked": [{"id": e, "name": _name(hass, e)} for e in choice["picked"]],
+        "as_one": [{"id": e, "name": _name(hass, e)} for e in choice["as_one"]],
     }
 
 

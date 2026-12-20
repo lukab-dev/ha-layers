@@ -44,6 +44,7 @@ from .const import (
     CONF_DEFAULT_POLICY,
     CONF_EDIT_ACTIVE,
     CONF_ENTITIES,
+    CONF_AS_ONE,
     CONF_PICKED,
     CONF_REASSERT,
     DECISION_BUFFER,
@@ -670,7 +671,8 @@ class Engine:
         options = dict(self.entry.options)
         # Only the lists the entry has: an entry from before the Lamps page kept what was
         # picked by hand has no `picked`, and an empty one would mean nothing was picked.
-        for key in (CONF_ENTITIES, CONF_PICKED, CONF_EDIT_ACTIVE, CONF_BASE_KEEP, CONF_REASSERT):
+        for key in (CONF_ENTITIES, CONF_PICKED, CONF_AS_ONE, CONF_EDIT_ACTIVE, CONF_BASE_KEEP,
+                    CONF_REASSERT):
             if key in options:
                 options[key] = [new if e == old else e for e in options[key]]
         self.hass.config_entries.async_update_entry(self.entry, options=options)

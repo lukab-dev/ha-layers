@@ -42,6 +42,7 @@ from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 from custom_components.layers import render as render_module
 from custom_components.layers.const import (
     CONF_AREAS,
+    CONF_AS_ONE,
     CONF_BASE_KEEP,
     CONF_DEFAULT_POLICY,
     CONF_EDIT_ACTIVE,
@@ -197,6 +198,7 @@ async def test_config_flow_creates_an_observe_only_entry(
         CONF_FLOORS: [],
         CONF_LABELS: [],
         CONF_PICKED: [A, B],
+        CONF_AS_ONE: [],
         CONF_DEFAULT_POLICY: "edit_active",
         CONF_EDIT_ACTIVE: [],
         CONF_BASE_KEEP: [],
@@ -319,6 +321,7 @@ async def test_options_saving_reloads_the_entry(hass: HomeAssistant, lights: dic
         CONF_FLOORS: [],
         CONF_LABELS: [],
         CONF_PICKED: [A, B],
+        CONF_AS_ONE: [],
         CONF_DEFAULT_POLICY: "base_keep_layers",
         CONF_EDIT_ACTIVE: [B],
         CONF_BASE_KEEP: [],

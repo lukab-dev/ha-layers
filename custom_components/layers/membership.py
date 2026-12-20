@@ -1,6 +1,7 @@
 """Which entities Layers manages: what was picked by hand, plus areas, floors and labels.
 
-The options keep what the person chose (``picked``, ``areas``, ``floors``, ``labels``)
+The options keep what the person chose (``picked``, ``areas``, ``floors``, ``labels``,
+``as_one``)
 next to the list the engine reads (``entities``). That list is worked out when the
 person saves the Lamps page, and never by itself: a lamp that turns up in a chosen area
 later waits, and the options say so, until the page is saved again. So nothing is
@@ -13,6 +14,9 @@ moved out of an area can't strand the layers it holds.
   carries it. A label on an area brings that area's lights, as the area would.
 - A group picked by hand brings its members. A group reached through an area or a label
   is left out: its members are reached on their own, or deliberately not at all.
+- A group chosen to be managed as one light (``as_one``) is itself the lamp. Its members
+  are then never managed next to it, because every command would arrive twice: one that
+  an area, floor or label brings is left out, and one picked by hand is an error.
 - Disabled and hidden entities are never brought by an area, floor or label, and nor
   are config and diagnostic ones, unless the entity itself carries the label.
 
@@ -34,6 +38,7 @@ from homeassistant.helpers import entity_registry as er
 from .const import (
     CLIMATE_DOMAIN,
     CONF_AREAS,
+    CONF_AS_ONE,
     CONF_ENTITIES,
     CONF_FLOORS,
     CONF_LABELS,
@@ -70,6 +75,7 @@ def choice_of(options: Mapping[str, Any]) -> dict[str, list[str]]:
         CONF_FLOORS: list(options.get(CONF_FLOORS, [])),
         CONF_LABELS: list(options.get(CONF_LABELS, [])),
         CONF_PICKED: picked_of(options),
+        CONF_AS_ONE: list(options.get(CONF_AS_ONE, [])),
     }
 
 
@@ -82,6 +88,9 @@ class Resolution:
     empty_groups: list[str] = field(default_factory=list)       # picked, no member found
     no_state: list[str] = field(default_factory=list)           # picked, not there at all
     left_out_groups: set[str] = field(default_factory=set)      # reached indirectly
+    as_one: set[str] = field(default_factory=set)               # asked to be one light
+    both: dict[str, set[str]] = field(default_factory=dict)     # as one, and chosen again
+    left_out_members: set[str] = field(default_factory=set)     # their group is one light
 
     @property
     def lamps(self) -> set[str]:
@@ -145,6 +154,7 @@ def resolve(
     areas: Iterable[str] = (),
     floors: Iterable[str] = (),
     labels: Iterable[str] = (),
+    as_one: Iterable[str] = (),
     enrolled: Collection[str] = (),
 ) -> Resolution:
     """What Layers would manage for this choice.
@@ -153,26 +163,56 @@ def resolve(
     is reloading) is still that entity, and stays.
     """
     res = Resolution()
-    for entity_id in dict.fromkeys(picked):
+    picked = list(dict.fromkeys(picked))
+    res.as_one = set(as_one)
+    # What each group managed as one light holds, all the way down.
+    under: dict[str, set[str]] = {}
+    for unit in sorted(res.as_one):
+        if hass.states.get(unit) is None and unit not in enrolled:
+            res.no_state.append(unit)
+            continue
+        res.entities.add(unit)
+        under[unit], _ = expand(hass, [unit], enrolled, whole=res.as_one - {unit})
+        under[unit].discard(unit)
+        if unit in picked:
+            res.both.setdefault(unit, set()).add(unit)
+    units = set(under)
+    covered = set().union(*under.values()) if under else set()
+
+    def clash(entity_ids: Iterable[str]) -> None:
+        """Chosen next to the group that already holds them (a unit inside a unit too)."""
+        for entity_id in entity_ids:
+            for unit, members in under.items():
+                if entity_id in members:
+                    res.both.setdefault(unit, set()).add(entity_id)
+
+    clash(units)
+    for entity_id in picked:
+        if entity_id in units:
+            continue
         if hass.states.get(entity_id) is None:
             if entity_id in enrolled:
                 res.entities.add(entity_id)
             else:
                 res.no_state.append(entity_id)
         elif is_group(hass, entity_id):
-            members, _ = expand(hass, [entity_id], enrolled)
-            members = {m for m in members if not is_group(hass, m)}
+            members, _ = expand(hass, [entity_id], enrolled, whole=units)
+            members = {m for m in members if m in units or not is_group(hass, m)}
             if members:
                 res.groups[entity_id] = members
                 res.entities |= members
+                clash(members - units)
             else:
                 res.empty_groups.append(entity_id)
         else:
             res.entities.add(entity_id)
+            clash([entity_id])
     for entity_id in _indirect(hass, areas, floors, labels):
         if entity_id in res.entities:
             continue
-        if hass.states.get(entity_id) is None:
+        if entity_id in covered:
+            res.left_out_members.add(entity_id)
+        elif hass.states.get(entity_id) is None:
             if entity_id in enrolled:
                 res.entities.add(entity_id)
         elif is_group(hass, entity_id):
@@ -214,15 +254,20 @@ def sources(hass: HomeAssistant, options: Mapping[str, Any]) -> dict[str, list[d
         for entity_id in entity_ids:
             out.setdefault(entity_id, []).append({"kind": kind, "id": ref})
 
+    as_one = choice[CONF_AS_ONE]
+    units = resolve(hass, as_one=as_one, enrolled=enrolled).entities
+    for unit in units:
+        add([unit], "as_one", unit)
     for entity_id in dict.fromkeys(choice[CONF_PICKED]):
-        res = resolve(hass, picked=[entity_id], enrolled=enrolled)
+        res = resolve(hass, picked=[entity_id], as_one=as_one, enrolled=enrolled)
         if entity_id in res.groups:
             add(res.groups[entity_id], "group", entity_id)
         else:
-            add(res.entities, "picked", entity_id)
+            add(res.entities - units, "picked", entity_id)
     for kind, key in (("area", CONF_AREAS), ("floor", CONF_FLOORS), ("label", CONF_LABELS)):
         for ref in choice[key]:
-            add(resolve(hass, enrolled=enrolled, **{key: [ref]}).entities, kind, ref)
+            found = resolve(hass, as_one=as_one, enrolled=enrolled, **{key: [ref]}).entities
+            add(found - units, kind, ref)
     return out
 
 

@@ -944,7 +944,7 @@ Home Assistant's scene (5.6).
 ### 7.8 Setup and options (`config_flow.py`, `membership.py`)
 
 - The options hold `entities`, the list the engine manages, next to what it was worked
-  out from: `picked` (by hand), `areas`, `floors`, `labels`. An entry without `picked`
+  out from: `picked` (by hand), `areas`, `floors`, `labels`, `as_one`. An entry without `picked`
   predates them: everything in `entities` counts as picked.
 - `entities` is worked out only when the Lamps page is saved (setup, or Configure →
   Lamps), never by a registry change. A lamp that a saved area, floor or label brings
@@ -960,6 +960,11 @@ Home Assistant's scene (5.6).
     `is_hue_group`): picked by hand, its members (`targets.expand`), never the group;
     an empty expansion refuses the page (`empty_group`). Reached otherwise, it is left
     out and listed;
+  - a group in `as_one`: the group entity itself, as one lamp. `targets.expand` stops at
+    it (`whole`), in the Lamps page and in every `layers.*` and `light.*` call. What it
+    holds, all the way down, is never managed next to it: reached through an area,
+    floor or label it is left out and listed; picked by hand, or the group itself picked
+    too, or one such group inside another, refuses the page (`group_and_members`);
   - an entity with no state: refused if picked (`no_state`), dropped otherwise, unless
     enrolled already (its integration is reloading).
 - Saving the Lamps page goes through a check page that lists what starts and stops

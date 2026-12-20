@@ -79,10 +79,17 @@ check the Activity log, and turn Apply on when you're happy.
 | An area or a floor | its lights. Not its switches: a switch in a room is as likely to be a fridge as a lamp |
 | A label | every light, switch and thermostat that has it, or whose device has it. A label on an area brings that area's lights |
 | A light or a switch | that one |
-| A group (a light group, a Hue room, a Zigbee group) | its members, each on its own, so Layers can tell which one someone changed. A group whose entity doesn't list its members can't be taken apart: pick the lamps instead |
+| A group (a light group, a Hue room, a Zigbee group) | its members, each on its own, so Layers can tell which one someone changed. A group whose entity doesn't list its members can't be taken apart: pick the lamps instead, or manage the group as one light |
+| A group under **Groups to manage as one light** | the group itself, as a single light. For a group you only ever control as a whole, such as a Zigbee group: Layers sends one command to the group (one Zigbee multicast) and leaves its lamps alone |
 
 Hidden and disabled entities never come with an area, a floor or a label. A group that
 comes with one is left out, and the check page says so.
+
+**A group as one light** has one state, the group's. If one of its lamps is changed on
+its own and the group's state moves with it, Layers reads that as someone changing the
+whole group. The group and its lamps are never both managed, because every command
+would then arrive twice: a lamp of the group that an area or a label brings is left out,
+and picking one by hand is refused.
 
 **A lamp you add to an area later doesn't join by itself.** The options say how many are
 waiting; open **Configure → Lamps** and save to add them. That way nothing is managed
@@ -617,8 +624,8 @@ started, and never while **Apply** is off. A light nobody layers is never comman
   `in_sync`, `pending`, `shadow`, `skipped_tombstoned` (someone took the light back),
   `skipped_absent` or `skipped_not_enrolled`.
 - Light groups in a target are expanded to their members, and so are groups picked in
-  the settings (see [Choosing the lamps](#choosing-the-lamps)): a group is never managed
-  as one lamp.
+  the settings (see [Choosing the lamps](#choosing-the-lamps)). The exception is a group
+  you chose to manage as one light: it is a light like any other and gets one command.
 - Colours are sent exactly as you write them: `xy_color` stays xy, because some lamps
   wash out hs or rgb colours.
 - The idea comes from building automation, where BACnet has used priority arrays since

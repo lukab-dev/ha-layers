@@ -25,6 +25,8 @@ CONF_PICKED: Final = "picked"
 CONF_AREAS: Final = "areas"
 CONF_FLOORS: Final = "floors"
 CONF_LABELS: Final = "labels"
+# Groups managed as one light: the group entity is the lamp, its members are left alone.
+CONF_AS_ONE: Final = "as_one"
 CONF_DEFAULT_POLICY: Final = "default_policy"
 CONF_EDIT_ACTIVE: Final = "edit_active_entities"
 CONF_BASE_KEEP: Final = "base_keep_layers_entities"

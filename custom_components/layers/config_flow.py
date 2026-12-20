@@ -50,6 +50,7 @@ from .const import (
     CONF_ENTITIES,
     CONF_FLOORS,
     CONF_LABELS,
+    CONF_AS_ONE,
     CONF_PICKED,
     CONF_REASSERT,
     DOMAIN,
@@ -63,7 +64,7 @@ from .logic.climate import (
 from .logic.model import DEFAULT_POLICIES, POLICY_TAKE_BACK
 from .membership import Resolution, bullets, choice_of, name_of, resolve, waiting
 
-CHOICE_KEYS = (CONF_AREAS, CONF_FLOORS, CONF_LABELS, CONF_PICKED)
+CHOICE_KEYS = (CONF_AREAS, CONF_FLOORS, CONF_LABELS, CONF_PICKED, CONF_AS_ONE)
 POLICY_LISTS = (CONF_EDIT_ACTIVE, CONF_BASE_KEEP, CONF_REASSERT)
 SECTION_EXCEPTIONS = "exceptions"
 _LIGHTS = {"domain": "light"}
@@ -84,6 +85,9 @@ def _choice_fields() -> dict[Any, Any]:
         vol.Optional(CONF_LABELS): LabelSelector(LabelSelectorConfig(multiple=True)),
         vol.Optional(CONF_PICKED): EntitySelector(
             EntitySelectorConfig(domain=sorted(MANAGED_DOMAINS), multiple=True)
+        ),
+        vol.Optional(CONF_AS_ONE): EntitySelector(
+            EntitySelectorConfig(domain=sorted(MANAGED_DOMAINS - {CLIMATE_DOMAIN}), multiple=True)
         ),
     }
 
@@ -116,8 +120,16 @@ def _choice_from(user_input: dict[str, Any]) -> dict[str, list[str]]:
 def _choice_errors(res: Resolution, errors: dict[str, str], placeholders: dict[str, str]) -> None:
     """What makes a choice unusable, named on the page."""
     if res.no_state:
-        errors[CONF_PICKED] = "no_state"
+        field = CONF_AS_ONE if res.as_one.issuperset(res.no_state) else CONF_PICKED
+        errors[field] = "no_state"
         placeholders["entities"] = ", ".join(sorted(res.no_state))
+    elif res.both:
+        # The group and its lamps at once: every command would arrive twice.
+        errors[CONF_AS_ONE] = "group_and_members"
+        placeholders["entities"] = "; ".join(
+            unit if also == {unit} else f"{unit} (with {', '.join(sorted(also - {unit}))})"
+            for unit, also in sorted(res.both.items())
+        )
     elif res.empty_groups:
         errors[CONF_PICKED] = "empty_group"
         placeholders["entities"] = ", ".join(sorted(res.empty_groups))
@@ -139,6 +151,12 @@ def _check_page(hass: HomeAssistant, res: Resolution, enrolled: set[str],
     if res.groups:
         lines = [f"- {name_of(hass, g)}: {len(m)} member(s)" for g, m in sorted(res.groups.items())]
         parts.append("**Groups, taken apart into their members:**\n" + "\n".join(lines))
+    if units := res.as_one & res.entities:
+        parts.append("**Groups managed as one light** (one command to the group; a change "
+                     f"to one of its lamps counts as a change to all):\n{bullets(hass, units)}")
+    if res.left_out_members:
+        parts.append("**Left out, because their group is managed as one light:**\n"
+                     f"{bullets(hass, res.left_out_members)}")
     if res.left_out_groups:
         parts.append("**Left out, because they are groups** (their members count on "
                      f"their own):\n{bullets(hass, res.left_out_groups)}")
