@@ -460,6 +460,9 @@ class LastCommand:
     reporting anything else since (``None``: not showing it). It is kept by the
     engine from the lamp's own reports and is not persisted. A lamp has ARRIVED
     once that has lasted ``ARRIVED_HOLD_S``; see ``classify_state``.
+
+    ``fade`` is the transition the command was sent with, in seconds. A lamp cannot
+    have arrived before it is over, whatever it reports. Not persisted.
     """
 
     at: float
@@ -469,6 +472,7 @@ class LastCommand:
     context_id: str | None = None
     from_state: str | None = None
     matched_at: float | None = None
+    fade: float = 0.0
 
     def flips(self) -> bool:
         """The command turned the lamp on or off (as far as is known)."""

@@ -176,6 +176,7 @@ class Renderer:
                     job.call.service == "turn_off" and platform in INSTANT_OFF_PLATFORMS
                 ):
                     data["transition"] = transition
+                    rec.last_command.fade = transition
                 try:
                     async with asyncio.timeout(RENDER_CALL_TIMEOUT_S):
                         await self.hass.services.async_call(

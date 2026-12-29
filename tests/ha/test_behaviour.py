@@ -1204,6 +1204,31 @@ async def test_a_dimmer_during_our_render_cancels_it_instead_of_being_fought(
     assert len(sent_by_layers(lamp, renders)) == 1     # no retry over the person
 
 
+async def test_a_mid_fade_report_after_an_early_target_is_not_taken_back(
+    hass: HomeAssistant, lights: dict[str, FakeLamp], renders: list[Event],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Incident 2026-12-23: a Hue bridge reports the target of a slow fade at once and a
+    mid-fade level seconds later. The lamp is still fading: the layer stays."""
+    monkeypatch.setattr(classify_module, "ARRIVED_HOLD_S", 0.05)
+    engine = await start(hass, [A])
+    lamp = lights["a"]
+    await layers(hass, "set", entity_id=A, layer="tv", priority=40, mode="adjust",
+                 brightness=64, transition=1)
+    await hass.async_block_till_done()
+    assert brightness(hass, A) == 64                    # the target, reported at once
+    await asyncio.sleep(0.3)                            # longer than the hold
+    assert engine.renderer.alive(A)
+    lamp.push(brightness=100, context=Context())        # mid-fade, no context
+    await asyncio.sleep(0.1)
+    lamp.push(brightness=64, context=Context())
+    await settle(hass, 1.2)
+    rec = engine.records[A]
+    assert "external" not in kinds(engine, A)
+    assert set(rec.layers) == {"tv"} and rec.tombstones == {}
+    assert len(sent_by_layers(lamp, renders)) == 1     # verified, not re-sent
+
+
 async def test_a_lamp_that_echoes_the_target_then_fades_is_not_taken_back(
     hass: HomeAssistant, lights: dict[str, FakeLamp], renders: list[Event],
     monkeypatch: pytest.MonkeyPatch,
