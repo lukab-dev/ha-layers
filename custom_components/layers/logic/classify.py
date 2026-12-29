@@ -412,6 +412,7 @@ def classify_state(rec: Record, ev: StateEvent, rt: Runtime, caps: Caps, now: fl
             and last is not None
             and last.matched_at is not None
             and now - last.matched_at >= ARRIVED_HOLD_S
+            and now - last.at >= last.fade + ARRIVED_HOLD_S
             and _moved_away(old, new, last.target, caps)
         ):
             # A person at a dimmer while our render runs: the lamp kept our on/off but
@@ -430,8 +431,11 @@ def classify_state(rec: Record, ev: StateEvent, rt: Runtime, caps: Caps, now: fl
             # a Matter-over-Thread globe answered 0.7-3 s after the command on 2026-09-16
             # and 5.2 s after it on 2026-09-19, past Home Assistant's 5 s context reuse,
             # and was taken back both times - it then sat at the nightlight level all
-            # day. The price: a person who moves a dimmer before the lamp has arrived is
-            # sent over once by the verification, and is recognised from their next move.
+            # day. Nor can a lamp arrive before the fade we asked for is over: a Hue
+            # bridge reports the target at once and a mid-fade level seconds later
+            # (2026-12-23). The price: a person who moves a dimmer before the lamp has
+            # arrived is sent over once by the verification, and is recognised from
+            # their next move.
             return Verdict(EXTERNAL, source=SRC_DEVICE)
         return Verdict(NOISE)       # our render's verification judges it (and retries)
     if (

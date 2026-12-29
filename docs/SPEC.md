@@ -557,10 +557,12 @@ command=None)`, kinds in the order they are tested:
       was sent: a lamp may answer seconds late (a lossy mesh, a retransmission
       past Home Assistant's 5 s context reuse) and may first echo a remembered
       level — the target itself, for a nightlight — then jump to its power-on
-      level and fade. Before arrival a move away is the lamp still answering;
-      a person who moves a dimmer then is sent over once by the verification
-      and recognised from their next move. A flip stays noise (a bridge's
-      optimistic off corrected later); a step towards the target is a
+      level and fade. Nor has a lamp arrived before the command's own transition
+      is over plus `ARRIVED_HOLD_S` (`last_command.fade`): a Hue bridge reports
+      the target at once and a mid-fade level seconds later. Before arrival a
+      move away is the lamp still answering; a person who moves a dimmer then is
+      sent over once by the verification and recognised from their next move. A
+      flip stays noise (a bridge's optimistic off corrected later); a step towards the target is a
       transition; a report carrying our context inside Home Assistant's 5 s
       reuse is the lamp answering our call (one that clamps what it was sent)
       and is left to the verification.

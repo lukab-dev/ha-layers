@@ -1052,6 +1052,20 @@ def test_arrival_is_measured_from_the_lamps_report_not_from_our_command():
     assert classify_state(rec, ev, rt, MATTER, NOW) == Verdict(EXTERNAL, "device")
 
 
+def test_a_mid_fade_report_after_an_early_target_is_the_lamp_still_fading():
+    # Incident 2026-12-23: Hue lamps sent to 191 with transition 15 reported 191 at once,
+    # then a mid-fade level 5-12 s later. The target had been shown for longer than
+    # ARRIVED_HOLD_S, so the lamps were taken back and stayed dim.
+    ev = event(obs("on", 191, kelvin=2700), obs("on", 120, kelvin=2700))
+    rec, rt = _rendering(Command("on", 191), at=NOW - 8, matched_at=NOW - 7.5)
+    rec.last_command.fade = 15.0
+    assert classify_state(rec, ev, rt, HUE, NOW) == Verdict(NOISE)
+    # Once the fade and the hold are over, the same move is a person again.
+    rec, rt = _rendering(Command("on", 191), at=NOW - 18, matched_at=NOW - 17.5)
+    rec.last_command.fade = 15.0
+    assert classify_state(rec, ev, rt, HUE, NOW) == Verdict(EXTERNAL, "device")
+
+
 def test_shows_target():
     from layers_logic.classify import shows_target
 
